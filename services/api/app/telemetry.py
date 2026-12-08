@@ -44,6 +44,7 @@ NAMES = frozenset(
         "api.mutation.idempotency",
         "database.mutation.acquire",
         "database.mutation.complete",
+        "operations.telemetry.self_test",
     }
 )
 
