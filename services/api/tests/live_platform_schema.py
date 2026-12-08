@@ -167,6 +167,7 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
         "claim_span",
         "note_immutable",
         "note_hash",
+        "mutation_reader_denial",
     ):
         tx = begin_transaction(client, connection)
         finish = {
@@ -178,6 +179,11 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
             ids = seeded(tx)
             if case == "read_isolation":
                 for table in catalog:
+                    # Operational admission metadata has a distinct command role.
+                    # The API reader's denial is checked in its own transaction:
+                    # PostgreSQL aborts a transaction after a permission failure.
+                    if table["name"] == "mutation_requests":
+                        continue
                     count = rows(
                         "SELECT count(*) AS count FROM public."
                         + table["name"]
@@ -193,7 +199,10 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
                 continue
             expected_message = ""
             try:
-                if case == "write_isolation":
+                if case == "mutation_reader_denial":
+                    expected_message = "permission denied for table mutation_requests"
+                    execute("SELECT operation_id FROM mutation_requests LIMIT 1", tx)
+                elif case == "write_isolation":
                     expected_message = "row-level security"
                     execute(
                         "INSERT INTO users(tenant_id,cognito_sub) VALUES (CAST(:t AS uuid),:sub)",

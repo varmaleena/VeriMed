@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "verified_at": "2026-12-08T06:17:13.134967+00:00",
+  "verified_at": "2026-12-08T14:04:20.899741+00:00",
   "web_trace_verified": true,
   "deployment_status": "UPDATE_COMPLETE",
   "url": "https://dgk7i2snnkp21.cloudfront.net",
@@ -18,7 +18,7 @@
   "real_code_pkce_sign_in": true,
   "worklist_status": 200,
   "secure_http_only_session": true,
-  "trace_id": "fa4748625a22a508e17bfbddda66781c",
+  "trace_id": "b5647491458a2ef8c2792d54fd08c0a5",
   "observed_span_names": [
     "api.encounters.list",
     "api.request",

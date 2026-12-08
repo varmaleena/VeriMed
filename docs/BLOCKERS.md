@@ -8,6 +8,9 @@ tenant/actor RLS, unknown outcomes and database-level runtime-reader denial pass
 No clinical records were created and exact diagnostic metadata was removed.
 See idempotency-aurora-verification.json and ADR 032. Product commands still require
 their Phase 2 writer binding and Cedar policies; no fake command endpoint was deployed.
+Both hosted CI runs passed and the API was deployed through CDK. The post-deployment
+schema/RLS and browser authentication/negative-session/distributed-trace regressions
+passed. See idempotency-deployment-verification.json and web-verification.json.
 
 The intermittent cohort-validation failure was reproduced as a valid 47,338,842-byte
 patient bundle exceeding the former 32 MiB cap. The bounded disk-backed converter

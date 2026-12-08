@@ -1,7 +1,7 @@
 {
-  "checked_at": "2026-11-19T12:48:25.016137+00:00",
-  "revision": "003_platform",
-  "clinical_table_count": 26,
+  "checked_at": "2026-12-08T14:05:00.229270+00:00",
+  "revision": "004_idempotency",
+  "clinical_table_count": 27,
   "tenant_composite_foreign_keys": 31,
   "forced_rls_all_tables": true,
   "runtime_superuser_or_bypassrls": false,
@@ -11,7 +11,8 @@
     "cross_tenant_fk",
     "claim_span",
     "note_immutable",
-    "note_hash"
+    "note_hash",
+    "mutation_reader_denial"
   ],
   "diagnostic_rows_committed": false,
   "status": "PASSED"

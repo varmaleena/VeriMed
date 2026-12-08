@@ -35,3 +35,14 @@ The dev Aurora check uses the documented `PYTHONPATH=services/api` and
 verifies sixteen concurrent attempts produce one owner, checks replay/conflict,
 unknown outcomes and real reader credentials, and removes exact probe metadata.
 Evidence: [Aurora verification](idempotency-aurora-verification.json).
+
+December 8 deployment checks passed after both hosted CI runs (48075186021 and 48074866546) succeeded at revision `1c210245aa43d5cffc08d79056a58210def75ac8`.
+The CDK deployment retained the API's reader secret and the closed FHIR window.
+The full rollback-only schema check verified 27 forced-RLS tables, 31 composite
+foreign keys, clinical constraints and explicit reader denial of mutation metadata.
+Real browser OAuth/PKCE, CSRF/session negative checks and web-to-database tracing
+passed; the temporary identity was removed. See
+[deployment evidence](idempotency-deployment-verification.json),
+[schema evidence](platform-schema-verification.json) and
+[browser evidence](web-verification.json). These checks establish the foundation;
+they do not claim a deployed clinical command or its side effects.
