@@ -2,6 +2,13 @@
 
 ## Current verification checkpoint — 2026-12-08
 
+The intermittent cohort-validation failure was reproduced as a valid 47,338,842-byte
+patient bundle exceeding the former 32 MiB cap. The bounded disk-backed converter
+passed that exact fifty-patient cohort with all references validated and output identical
+to the previous transformation when its admission limit alone was raised.
+See synthea-large-cohort-verification.json and ADR 031. Runtime-image promotion is pending;
+the deployed task still uses its previously recorded image until promotion is verified.
+
 Shared CKS quota enforcement is now implemented in the worker/service wiring and HubCKS IaC.
 The real temporary DynamoDB contention/rollover probe passed; its stack was deleted.
 See cks-quota-verification.json and ADR 030. Production hub quota deployment and

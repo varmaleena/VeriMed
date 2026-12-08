@@ -50,4 +50,12 @@ telemetry. Real concurrency/rollover checks passed in an isolated temporary dev 
 the probe stack was verified deleted. Evidence: cks-quota-verification.json and ADR 030.
 The hub service itself remains undeployed; this does not close PrivateLink acceptance.
 The updated local suite passes 204 Python and 21 infrastructure tests, including cdk-nag synthesis.
-Strict CKS typing, lint and formatting pass. Hosted branch CI is the next verification gate.
+Strict CKS typing, lint and formatting pass. See draft PR checks for current hosted CI status.
+
+The subsequent CI investigation reproduced a legitimate 47.3 MB patient bundle rejected
+by the former 32 MiB limit. The converter now spools to a private temporary disk index,
+keeps explicit per-bundle/resource/cohort bounds, and cleans failed partial outputs.
+The exact fifty-patient cohort passed at about 289 MB peak working set on Windows;
+its NDJSON hash matches the former transformation with its admission bound alone raised.
+The expanded suite passes 208 Python tests. Source validation does not imply runtime-image
+promotion; see synthea-large-cohort-verification.json and ADR 031 for that separate gate.
