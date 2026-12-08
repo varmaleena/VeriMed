@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import boto3  # type: ignore[import-untyped]
 from app.database import begin_transaction
+from app.migration_source import REVISIONS
 from app.schema import NEW_TABLES
 from botocore.config import Config  # type: ignore[import-untyped]
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
@@ -51,6 +52,7 @@ WHERE n.nspname='public' AND c.relkind='r' ORDER BY c.relname""")
         "encounters",
         "ledger_events",
         "ledger_heads",
+        "mutation_requests",
     }
     actual = {table["name"] for table in catalog}
     if actual != expected or not all(
@@ -71,7 +73,7 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
     head = rows("SELECT version_num FROM platform_meta.alembic_version")[0][
         "version_num"
     ]
-    if head != "003_platform":
+    if head != REVISIONS[-1]:
         raise RuntimeError("Unexpected platform revision")
 
     checks: list[str] = []

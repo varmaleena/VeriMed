@@ -2,6 +2,13 @@
 
 ## Current verification checkpoint — 2026-12-08
 
+Durable mutation admission is implemented and revision 004 was applied to the dev Aurora
+cluster. Sixteen concurrent real attempts yielded one admission; receipt replay/conflict,
+tenant/actor RLS, unknown outcomes and database-level runtime-reader denial passed.
+No clinical records were created and exact diagnostic metadata was removed.
+See idempotency-aurora-verification.json and ADR 032. Product commands still require
+their Phase 2 writer binding and Cedar policies; no fake command endpoint was deployed.
+
 The intermittent cohort-validation failure was reproduced as a valid 47,338,842-byte
 patient bundle exceeding the former 32 MiB cap. The bounded disk-backed converter
 passed that exact fifty-patient cohort with all references validated and output identical

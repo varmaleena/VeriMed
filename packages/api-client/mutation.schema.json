@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "operation_id": {
+      "format": "uuid",
+      "title": "Operation Id",
+      "type": "string"
+    },
+    "resource_id": {
+      "format": "uuid",
+      "title": "Resource Id",
+      "type": "string"
+    },
+    "state": {
+      "enum": ["ACCEPTED", "COMPLETED"],
+      "title": "State",
+      "type": "string"
+    }
+  },
+  "required": ["operation_id", "resource_id", "state"],
+  "title": "MutationReceipt",
+  "type": "object"
+}

@@ -63,3 +63,11 @@ and 56,559 resources in 100.471 seconds. Immutable-version, checksum and KMS che
 Evidence: synthea-large-cohort-verification.json, synthea-bounded-runtime.json and
 synthea-bounded-generation-50.json. The Windows large-bundle memory measurement and
 the successful real Linux task are separate observations; no worst-case memory certification is claimed.
+
+The next Phase 1 slice adds durable mutation admission: checksum-recorded revision 004,
+forced tenant-and-actor RLS, private owner-controlled completion and receipt-only replay.
+The real dev Aurora check passed sixteen concurrent attempts with one successful owner,
+cross-scope negative checks, unknown-outcome blocking and runtime-reader denial.
+All probe metadata was removed; no clinical records were created. No product mutation
+endpoint was fabricated: command-specific writer bindings/Cedar policies arrive with Phase 2.
+See PHASE1_IDEMPOTENCY_TEST.md and idempotency-aurora-verification.json.

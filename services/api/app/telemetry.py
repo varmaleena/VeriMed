@@ -40,6 +40,10 @@ NAMES = frozenset(
         "database.encounters.list",
         "fhir.patients.list",
         "telemetry.probe",
+        "authorization.mutation",
+        "api.mutation.idempotency",
+        "database.mutation.acquire",
+        "database.mutation.complete",
     }
 )
 
