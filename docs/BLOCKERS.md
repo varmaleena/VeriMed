@@ -1,5 +1,19 @@
 # Phase 0 blockers
 
+## Credit and account-topology verification — 2026-12-08
+
+The owner authorized the contact aliases leevarma2+chartvigil-mgmt@gmail.com and
+leevarma2+chartvigil-hub@gmail.com. Neither account has been created or joined to an organization.
+AWS Billing GetCredits reports $330.912343 estimated active credit remaining, including a
+$35 Application Signals trial credit; service restrictions still apply. Credit sharing is false.
+The credit expiry dates returned by AWS are in February–June 2027, superseding the spec's
+unverified December 31 assumption for these particular credits. See credit-verification.json.
+AWS documents that a standalone account joining an organization mid-month cannot apply its
+credits to usage from the joining day through month-end; organization sharing starts next month.
+Do not move the credited tenant account or assume its credits fund a new hub in December.
+Separate management-account signup still requires owner verification/payment details when requested.
+Source: https://docs.aws.amazon.com/awsaccountbilling/latest/aboutv2/useconsolidatedbilling-credits.html
+
 - **Synthea Java dependency security gate (November 22).** The first hosted ARM image build and real generation smoke test succeeded, but Trivy reported 87 HIGH/CRITICAL findings in the upstream v4.0.0 fat JAR. Its Alpine OS and Python packages had zero findings in that run. The gate remains enforced. The upstream master build still declares old FHIR dependencies, so replacing the release with an unpinned master artifact is not a fix. A maintained source build with compatible upgraded dependencies, a zero-HIGH/CRITICAL scan, and real FHIR generation/import regression checks is required before this image can pass acceptance. The earlier ECR scan covered OS packages only and did not establish Java safety.
 
 - **AWS accounts and notifications.** The owner authorized `default` for the dev cell. CDK bootstrap and `CellFoundation` are deployed in `us-east-1`. The separate hub and management accounts, budget alert recipient, and GitHub repository/environment identifiers for OIDC trust remain unspecified. The default CDK bootstrap uses the AWS managed AdministratorAccess execution policy.

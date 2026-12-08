@@ -6,7 +6,7 @@ A phase is not marked complete merely because its code exists; deployment and ac
 
 | Phase | Current state                                                                                                                                  | Remaining acceptance work                                                                             |
 | ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 0     | Foundations/spikes implemented; dev foundation deployed                                                                                        | Hosted CI/remote, organization accounts, outstanding FHIR benchmark                                   |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark                              | Separate management/hub account setup remains an external topology prerequisite                       |
 | 1     | In progress: auth, real Patients/Worklist, ledger, full cell schema, real 50-patient FHIR import, private hosted Synthea task, CKS runtime IaC | Hub account/live PrivateLink/cache, mirror/quotas, hosting/observability and final integration checks |
 | 2     | Not started                                                                                                                                    | Real ingestion, simulator, transcript/draft storage and read-only workspace                           |
 | 3     | Not started                                                                                                                                    | AgentCore audit graph, grounding/numeric checks and streamed findings                                 |
@@ -16,8 +16,9 @@ A phase is not marked complete merely because its code exists; deployment and ac
 | 7     | Not started                                                                                                                                    | UI polish, HLD, demo/submission package and final owner testing                                       |
 
 Account topology remains separate management/hub/cell accounts. Only the standalone dev-cell profile
-exists. Choosing the enterprise design does not supply credentials or an unused AWS account contact.
-See BLOCKERS.md for prerequisites. Do not create accounts using the Cognito invitation address implicitly.
+exists. On December 8 the owner explicitly authorized management and hub Gmail aliases, recorded in
+BLOCKERS.md. Account creation and organization membership remain unchanged pending a credit-safe
+funding path and owner signup verification. Do not repurpose the tenant cell as the management account.
 
 On November 20, the private ARM64 Synthea task passed actual 1- and 50-patient executions.
 The latter generated 65,666 resources in 105.22 seconds; encrypted, versioned output checks passed.
@@ -30,3 +31,12 @@ Actual Cognito SRP checks passed: anonymous 401, unassigned-role 403, altered-to
 and physician 200. API, authorization and database spans arrived in encrypted aws/spans
 with thirty-day retention; the temporary identity was removed. The expired FHIR route returns 410.
 Evidence: tracing-verification.json. This proves API-to-database tracing, not the hosted web hop.
+
+December 8 checkpoint: hosted CI passed at run 47994727779. The real Docker-hosted HAPI benchmark
+loaded fifty patients in 103.96 seconds, with evidence in phase0-verification.json and spikes/s4-hapi.json.
+CloudFront/Cognito hosted login was verified before the new CSP/forwarding deployment; its full
+browser and distributed-trace checks are being rerun. The patched Synthea ARM build is now SUCCEEDED;
+the patched image is deployed and passed a real fifty-patient runtime regression: 43,014 resources
+in 94.185 seconds, with KMS encryption, version and checksum checks passing. Evidence is in
+synthea-security-runtime.json and synthea-security-generation-50.json. HealthLake was not recreated.
+The current local suite passes 190 Python tests and twenty infrastructure tests. Phase 1 remains open.

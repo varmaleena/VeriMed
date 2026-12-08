@@ -68,3 +68,8 @@ The pinned pnpm 12.21.0 bootstrap metadata was restored in the lockfile; frozen 
 Hosted web uses AWS SDK Cognito Identity Provider and Secrets Manager 3.1169.0. Their November 13
 publication was verified in npm metadata; this eligible stable release preserves the seven-day age gate.
 The owner's exact Auth.js v5 provenance exception and official source reference are recorded in ADR 026.
+
+The browser acceptance probe uses development-only Playwright 1.65.2, verified against PyPI metadata
+on November 23. It launches the existing Edge installation in an isolated headless browser context.
+It is not included in production API bundles. Web tracing uses SDK/core 2.12.1 with API 1.9.1,
+selected from verified release metadata and the SDK's compatible peer range.

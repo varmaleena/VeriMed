@@ -6,8 +6,6 @@ export const TRUSTED_FORWARDING = `function handler(event) {
     return {statusCode: 403, statusDescription: 'Forbidden', headers: {'cache-control': {value: 'no-store'}}};
   }
   request.headers['x-forwarded-host'] = {value: domain};
-  request.headers['x-forwarded-proto'] = {value: 'https'};
-  request.headers['x-forwarded-port'] = {value: '443'};
   delete request.headers.forwarded;
   delete request.headers.baggage;
   return request;

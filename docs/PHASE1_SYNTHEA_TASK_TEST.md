@@ -41,10 +41,20 @@ Unit tests cover population bounds, extra target fields, versioning, immutable e
 publication, partial failure and payload-free error telemetry. CDK assertions cover private
 execution, bounded resources, IAM boundaries, image immutability and security validation.
 The GitHub ARM job builds the real image, runs the same isolated smoke test and scans it.
-Hosted CI remains unverified until a GitHub remote is configured.
+Hosted ARM CI now passes against the configured GitHub repository. The security rebuild replaces
+the older upstream fat JAR; see ADR 027 for the pinned source, patches and dependency scan evidence.
+
+Run `uv run --all-packages python services/simulator/verify_hosted.py --population 50` to start
+a bounded real dev-cell task and verify its receipt, pinned S3 version, SHA-256 and KMS encryption.
+This writes metadata only to `docs/synthea-security-generation-50.json` and never recreates HealthLake.
 
 `docs/synthea-task-verification.json` records actual successful 1- and 50-patient Fargate runs.
 The latter produced 65,666 resources in 105.22 seconds. The source version, KMS encryption,
 checksum and cohort counts were checked through the real S3 API. This newly generated cohort
 was not submitted to HealthLake because its approved window had already ended.
 ECR basic OS scanning completed with zero findings; this does not replace broader dependency scanning.
+
+On December 8 the patched security.1 runtime generated fifty patients and 43,014 resources in
+94.185 seconds. Its immutable image digest and build identity are in synthea-security-runtime.json;
+the encrypted version/checksum regression is in synthea-security-generation-50.json. The older
+November evidence above remains historical and does not identify the active patched image.

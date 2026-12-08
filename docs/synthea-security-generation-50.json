@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "job_id": "d9e807e9-22f2-4527-ba73-ec4aadb3ccdb",
+  "population": 50,
+  "execution_arn": "arn:aws:states:us-east-1:160885292760:execution:Workflow193EF7C1-0ZJgdOtCttQS:d9e807e9-22f2-4527-ba73-ec4aadb3ccdb",
+  "verified_at": "2026-12-08T05:44:00.095150+00:00",
+  "execution_status": "SUCCEEDED",
+  "resources": 43014,
+  "bytes": 90261157,
+  "source_checksum_verified": true,
+  "pinned_version_verified": true,
+  "kms_encryption_verified": true,
+  "duration_seconds": 94.185,
+  "healthlake_created": false
+}

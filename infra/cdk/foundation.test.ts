@@ -40,7 +40,8 @@ test("CloudFront rejects mismatched hosts and replaces spoofed forwarding header
     },
   });
   ok(result.headers?.["x-forwarded-host"].value === "dunit.cloudfront.net");
-  ok(result.headers?.["x-forwarded-proto"].value === "https");
+  // CloudFront forbids writing X-Forwarded-Proto in viewer functions. Auth.js uses fixed AUTH_URL.
+  ok(!TRUSTED_FORWARDING.includes("request.headers['x-forwarded-proto'] ="));
   ok(
     result.headers?.cookie.value === "unit-session" &&
       !result.headers?.baggage &&

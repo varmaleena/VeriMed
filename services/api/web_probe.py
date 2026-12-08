@@ -46,6 +46,7 @@ class Forms(HTMLParser):
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--with-trace", action="store_true")
+    parser.add_argument("--browser", action="store_true")
     args = parser.parse_args()
     session = boto3.Session(profile_name="default", region_name="us-east-1")
     cf, cognito = session.client("cloudformation"), session.client("cognito-idp")
@@ -120,6 +121,43 @@ def main() -> int:
             cognito.admin_add_user_to_group(
                 UserPoolId=pool, Username=username, GroupName="PHYSICIAN"
             )
+            if args.browser:
+                stage = "browser_login_button"
+                from playwright.sync_api import sync_playwright
+
+                with sync_playwright() as runtime:
+                    browser = runtime.chromium.launch(channel="msedge", headless=True)
+                    browser_context = browser.new_context()
+                    browser_context.add_init_script("""window.__cspViolations = [];
+document.addEventListener('securitypolicyviolation', function(event) {
+window.__cspViolations.push(event.effectiveDirective);
+});""")
+                    browser_page = browser_context.new_page()
+                    browser_page.goto(origin + "/login", wait_until="networkidle")
+                    browser_page.get_by_role(
+                        "button", name="Sign in with your hospital account"
+                    ).click()
+                    browser_page.wait_for_url(
+                        identity["LoginDomainUrl"] + "/**", timeout=60000
+                    )
+                    browser_page.locator('input[name="username"]:visible').fill(email)
+                    browser_page.locator('input[name="password"]:visible').fill(
+                        password
+                    )
+                    browser_page.locator(
+                        'button[name="signInSubmitButton"]:visible, input[name="signInSubmitButton"]:visible'
+                    ).first.click()
+                    browser_page.wait_for_url(origin + "/worklist", timeout=60000)
+                    browser_page.get_by_role(
+                        "heading", name="No encounters in this view"
+                    ).wait_for(timeout=60000)
+                    violations = browser_page.evaluate("window.__cspViolations || []")
+                    if violations:
+                        report["browser_csp_violation_count"] = len(violations)
+                        raise RuntimeError("Browser CSP violations detected")
+                    report["actual_browser_login_button"] = True
+                    report["browser_csp_violation_count"] = 0
+                    browser.close()
             stage = "start_authorization_code"
             csrf = client.get(origin + "/api/auth/csrf").json()["csrfToken"]
             response = client.post(

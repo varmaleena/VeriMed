@@ -1,0 +1,8 @@
+{
+  "status": "PATCHED_IMAGE_DEPLOYED_GENERATION_PENDING",
+  "build_id": "verimed-dev-a-synthea:69d4ba75-efc8-46a5-934c-2748b0df5e6d",
+  "image_digest": "sha256:9998c4b819d25e27c8e5df13d8c5c19e0fcd50fe69a27f95414874c6c3dd8c13",
+  "ecr_os_scan_high_critical": 0,
+  "jar_sha256": "33b36f37163db67d36fb5ff515027fee666933ddad2a37628708abcec4f8005b",
+  "java_scan_run": "https://github.com/varmaleena/VeriMed/actions/runs/45113084970"
+}

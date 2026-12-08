@@ -1,0 +1,51 @@
+{
+  "verified_at": "2026-12-08T05:38:32.326156+00:00",
+  "source": "AWS Billing GetCredits",
+  "estimated_total_remaining_usd": "330.912343",
+  "includes_service_specific_trial_credit": true,
+  "organization_changes_made": false,
+  "credits": [
+    {
+      "description": "AWS Free Tier",
+      "estimated_remaining_usd": "85.040000",
+      "expires_at": "2027-06-24T11:12:18+05:30",
+      "credit_sharing_enabled": false
+    },
+    {
+      "description": "Explore AWS: Set up a cost budget using AWS Budgets",
+      "estimated_remaining_usd": "20.000000",
+      "expires_at": "2027-06-24T11:12:54+05:30",
+      "credit_sharing_enabled": false
+    },
+    {
+      "description": "Explore AWS: Use a foundation model in the Amazon Bedrock playground",
+      "estimated_remaining_usd": "20.000000",
+      "expires_at": "2027-06-24T11:12:54+05:30",
+      "credit_sharing_enabled": false
+    },
+    {
+      "description": "Explore AWS: Create a web app using AWS Lambda",
+      "estimated_remaining_usd": "20.000000",
+      "expires_at": "2027-06-24T11:12:54+05:30",
+      "credit_sharing_enabled": false
+    },
+    {
+      "description": "APN Exception 11-02-2026",
+      "estimated_remaining_usd": "130.872343",
+      "expires_at": "2027-06-01T05:29:59+05:30",
+      "credit_sharing_enabled": false
+    },
+    {
+      "description": "Explore AWS: Create an Aurora or RDS database",
+      "estimated_remaining_usd": "20.000000",
+      "expires_at": "2027-06-24T11:12:54+05:30",
+      "credit_sharing_enabled": false
+    },
+    {
+      "description": "Free Trial Promotion for Application Signals with Complete Visibility into Transaction Spans",
+      "estimated_remaining_usd": "35.000000",
+      "expires_at": "2027-02-22T17:30:00+05:30",
+      "credit_sharing_enabled": false
+    }
+  ]
+}
