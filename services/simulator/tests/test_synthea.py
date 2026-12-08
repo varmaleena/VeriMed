@@ -1,8 +1,32 @@
+import hashlib
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
+from simulator import synthea
 from simulator.synthea import generate, prepare
+
+
+def test_java_failure_never_exposes_clinical_stderr(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    jar = tmp_path / "unit.jar"
+    jar.write_bytes(b"unit-jar")
+    monkeypatch.setattr(
+        synthea, "SYNTHEA_SHA256", hashlib.sha256(jar.read_bytes()).hexdigest()
+    )
+    monkeypatch.setattr(
+        subprocess,
+        "run",
+        lambda *args, **kwargs: subprocess.CompletedProcess(
+            args, 1, stderr=b"unit-private-clinical-marker OutOfMemoryError"
+        ),
+    )
+    with pytest.raises(RuntimeError) as failure:
+        generate(jar, tmp_path / "output", 1)
+    assert str(failure.value) == "SYNTHEA_OutOfMemoryError"
+    assert "unit-private-clinical-marker" not in str(failure.value)
 
 
 def test_unverified_jar_never_runs_java(tmp_path: Path) -> None:

@@ -157,12 +157,13 @@ window.__cspViolations.push(event.effectiveDirective);
                     browser_page.get_by_role(
                         "heading", name="No encounters in this view"
                     ).wait_for(timeout=60000)
+                    report["actual_browser_login_button"] = True
+                    stage = "browser_csp"
                     violations = browser_page.evaluate("window.__cspViolations || []")
                     if violations:
                         report["browser_csp_violation_count"] = len(violations)
                         report["browser_csp_directives"] = sorted(set(violations))
                         raise RuntimeError("Browser CSP violations detected")
-                    report["actual_browser_login_button"] = True
                     report["browser_csp_violation_count"] = 0
                     browser.close()
             stage = "start_authorization_code"
