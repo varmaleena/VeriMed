@@ -14,7 +14,8 @@
   "unresolved_references_rejected": true,
   "temporary_spool_files_remaining": 0,
   "source_module_sha256": "0827b02f12d979909e1ac105a7020d791ffbc3c32600dc48c6fa3a375a65553a",
-  "runtime_image_promoted": false,
+  "runtime_image_promoted": true,
+  "runtime_promotion_evidence": "synthea-bounded-runtime.json",
   "matches_previous_transform_with_size_admission_raised": true,
   "reference_algorithm_commit": "cdd87f8"
 }

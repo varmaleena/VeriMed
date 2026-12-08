@@ -1,7 +1,7 @@
 # ADR 031: Bounded FHIR bundle conversion
 
 Date: 2026-12-08
-Status: Accepted; runtime-image promotion remains a separate deployment step.
+Status: Accepted; scanned dev image promoted and actual fifty-patient runtime passed on 2026-12-08.
 A real Synthea patient bundle was 47,338,842 bytes; its largest resource was 1,125,771 bytes.
 The former 32 MiB bundle-file cap intermittently rejected valid fifty-patient cohorts in CI.
 Do not truncate clinical history, skip validation, or rerun failures into an unexplained pass.
@@ -14,5 +14,6 @@ Task scratch data inherits the runtime's ephemeral-storage encryption; never log
 Keep exact patient-count checks, stable identity assignment, reference resolution and atomic NDJSON publication.
 The reproduced cohort converted to 50,464 resources with 288,960,512-byte peak working set on Windows.
 That measurement is not a Linux/Fargate memory certification; hosted CI and runtime promotion remain distinct checks.
+Both hosted CI runs passed; the new private ARM task generated fifty patients and 56,559 resources in 100.471 seconds with encrypted immutable-output checks passing.
 Record only categorical failure diagnostics and metadata in committed evidence.
 Fallback: fail generation with a fixed size/validation category and publish no completed dataset.

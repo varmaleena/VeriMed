@@ -57,5 +57,9 @@ by the former 32 MiB limit. The converter now spools to a private temporary disk
 keeps explicit per-bundle/resource/cohort bounds, and cleans failed partial outputs.
 The exact fifty-patient cohort passed at about 289 MB peak working set on Windows;
 its NDJSON hash matches the former transformation with its admission bound alone raised.
-The expanded suite passes 208 Python tests. Source validation does not imply runtime-image
-promotion; see synthea-large-cohort-verification.json and ADR 031 for that separate gate.
+The expanded suite passes 208 Python tests. Both hosted CI runs for the converter fix passed.
+The new ARM image was built/scanned and promoted through CDK, then generated fifty patients
+and 56,559 resources in 100.471 seconds. Immutable-version, checksum and KMS checks passed.
+Evidence: synthea-large-cohort-verification.json, synthea-bounded-runtime.json and
+synthea-bounded-generation-50.json. The Windows large-bundle memory measurement and
+the successful real Linux task are separate observations; no worst-case memory certification is claimed.

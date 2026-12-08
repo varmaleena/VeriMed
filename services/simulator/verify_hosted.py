@@ -17,6 +17,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--population", type=int, choices=[1, 50], default=50)
     parser.add_argument("--profile", default="default")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     session = boto3.Session(profile_name=args.profile, region_name="us-east-1")
     cf = session.client("cloudformation")
@@ -46,7 +47,9 @@ def main() -> None:
         "execution_arn": result["executionArn"],
         "verified_at": datetime.now(UTC).isoformat(),
     }
-    path = Path(f"docs/synthea-security-generation-{args.population}.json")
+    path = args.output or Path(
+        f"docs/synthea-security-generation-{args.population}.json"
+    )
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(
         "Real bounded generation started; estimated AWS runtime cost under $0.05.",
