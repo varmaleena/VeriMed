@@ -22,7 +22,11 @@ import {
 import { PutTraceSegmentsCommand, XRayClient } from "@aws-sdk/client-xray";
 import { traceDocument } from "./trace-document";
 
-let provider: NodeTracerProvider | undefined;
+// Next.js compiles instrumentation and route modules separately; module-local
+// state does not reliably share the configured provider between those bundles.
+const tracingState = globalThis as typeof globalThis & {
+  verimedWebTracer?: NodeTracerProvider;
+};
 const propagator = new W3CTraceContextPropagator();
 
 class OperationalExporter implements SpanExporter {
@@ -63,8 +67,12 @@ class OperationalExporter implements SpanExporter {
 }
 
 export function configureWebTracing(): void {
-  if (provider || process.env.VERIMED_HOSTED_WEB !== "true") return;
-  provider = new NodeTracerProvider({
+  if (
+    tracingState.verimedWebTracer ||
+    process.env.VERIMED_HOSTED_WEB !== "true"
+  )
+    return;
+  tracingState.verimedWebTracer = new NodeTracerProvider({
     sampler: new ParentBasedSampler({
       root: new TraceIdRatioBasedSampler(0.05),
     }),
@@ -76,6 +84,7 @@ export function configureWebTracing(): void {
 }
 
 export function startCellRead(incoming: string | null) {
+  configureWebTracing();
   const parent =
     incoming && /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/.test(incoming)
       ? propagator.extract(
@@ -84,7 +93,7 @@ export function startCellRead(incoming: string | null) {
           defaultTextMapGetter,
         )
       : context.active();
-  const span = (provider ?? trace)
+  const span = (tracingState.verimedWebTracer ?? trace)
     .getTracer("chartvigil.web")
     .startSpan("web.cell.read", {}, parent);
   const carrier: Record<string, string> = {};
@@ -98,7 +107,7 @@ export function startCellRead(incoming: string | null) {
 
 export async function flushWebTracing(): Promise<void> {
   try {
-    await provider?.forceFlush();
+    await tracingState.verimedWebTracer?.forceFlush();
   } catch {
     console.error("TRACE_EXPORT_FAILED");
   }
