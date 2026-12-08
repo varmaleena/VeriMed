@@ -8,10 +8,11 @@ from datetime import UTC, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qs, urljoin, urlsplit
 
 import boto3  # type: ignore[import-untyped]
 import httpx
+from botocore.config import Config  # type: ignore[import-untyped]
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
 from trace_probe import inspect_span_names
 
@@ -105,6 +106,20 @@ def main() -> int:
             if direct.status_code != 403:
                 raise RuntimeError("Direct origin access was accepted")
             report["anonymous_origin_status"] = direct.status_code
+            stage = "csrf_rejection"
+            invalid_csrf = client.post(
+                origin + "/api/auth/signin/cognito",
+                data={"csrfToken": "unit-invalid", "callbackUrl": origin + "/worklist"},
+                headers={"X-Auth-Return-Redirect": "1", "Origin": origin},
+            )
+            csrf_destination = invalid_csrf.headers.get("location", "")
+            if invalid_csrf.status_code == 200:
+                csrf_destination = invalid_csrf.json().get("url", "")
+            report["invalid_csrf_rejected"] = parse_qs(
+                urlsplit(csrf_destination).query
+            ).get("error") == ["MissingCSRF"]
+            if not report["invalid_csrf_rejected"]:
+                raise RuntimeError("Invalid sign-in CSRF token was not rejected")
             stage = "create_suppressed_identity"
             email = "web-probe-" + secrets.token_hex(10) + "@example.invalid"
             password = secrets.token_urlsafe(32) + "Aa1!"
@@ -277,8 +292,16 @@ window.__cspViolations.push(event.effectiveDirective);
                     "authorization.list_encounters",
                     "database.encounters.list",
                 }
-                logs = session.client("logs")
+                logs = session.client(
+                    "logs",
+                    config=Config(
+                        connect_timeout=5, read_timeout=15, retries={"max_attempts": 1}
+                    ),
+                )
+                delivery_deadline = time.monotonic() + 180
                 for _ in range(24):
+                    if time.monotonic() >= delivery_deadline:
+                        break
                     events = logs.filter_log_events(
                         logGroupName="aws/spans",
                         startTime=start,

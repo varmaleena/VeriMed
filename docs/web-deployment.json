@@ -1,6 +1,8 @@
 {
-  "status": "DEPLOYED_NOT_YET_VERIFIED",
-  "sha256": "20805bdeaa797ce41ebe2684dfbfc5d747363b174d6de801e8fc49fb52a9deeb",
+  "status": "DEPLOYED_AND_VERIFIED",
+  "verification_evidence": "web-verification.json",
+  "build_run": "https://github.com/varmaleena/VeriMed/actions/runs/48000475713",
+  "sha256": "529b0690995dedf19e9756ad4f18859a45ed5326d203915deebd94273e530e6e",
   "url": "https://dgk7i2snnkp21.cloudfront.net",
   "origin_domain": "tt08xl6fytm4fx5d.bbk.lambda-web.us-east-1.on.aws",
   "auth_origin_configured": true

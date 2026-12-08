@@ -13,4 +13,5 @@ an exception class name. Automatic SDK integrations are disabled.
 Remote delivery has not been tested: no Sentry project/DSN is configured.
 Provision the project, deliver its DSN through deployment configuration, send the fixed
 smoke-test code and verify the received packet before accepting this phase requirement.
-Browser error reporting and distributed web/API/database tracing remain outstanding.
+Remote browser error reporting remains outstanding. Hosted web/API/authorization/database tracing
+passed on December 8; web-verification.json records the trace and privacy checks.

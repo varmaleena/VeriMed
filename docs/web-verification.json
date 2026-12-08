@@ -1,10 +1,14 @@
 {
   "status": "PASS",
-  "verified_at": "2026-11-23T05:04:03.549019+00:00",
-  "web_trace_verified": false,
+  "verified_at": "2026-12-08T06:17:13.134967+00:00",
+  "web_trace_verified": true,
+  "deployment_status": "UPDATE_COMPLETE",
   "url": "https://dgk7i2snnkp21.cloudfront.net",
   "anonymous_clinical_redirect": true,
   "anonymous_origin_status": 403,
+  "invalid_csrf_rejected": true,
+  "actual_browser_login_button": true,
+  "browser_csp_violation_count": 0,
   "managed_login_page_status": 200,
   "managed_password_forms": 2,
   "managed_login_submit_status": 302,
@@ -14,6 +18,15 @@
   "real_code_pkce_sign_in": true,
   "worklist_status": 200,
   "secure_http_only_session": true,
+  "trace_id": "fa4748625a22a508e17bfbddda66781c",
+  "observed_span_names": [
+    "api.encounters.list",
+    "api.request",
+    "authorization.list_encounters",
+    "database.encounters.list",
+    "web.cell.read"
+  ],
+  "baggage_marker_absent": true,
   "expired_fhir_ui_verified": true,
   "altered_session_rejected": true,
   "temporary_identity_removed": true

@@ -1,7 +1,7 @@
 # ADR 027: Maintained Synthea dependency rebuild
 
 Date: 2026-11-23
-Status: Go for the validated JAR; full runtime image and fifty-patient regressions remain separate gates.
+Status: Go; runtime image, real fifty-patient generation and HAPI import regressions passed 2026-12-08.
 
 The upstream v4.0.0 fat JAR contained 70 HIGH and 17 CRITICAL Java findings in hosted Trivy.
 ECR basic OS scanning had not covered those embedded Java dependencies.
@@ -14,6 +14,7 @@ Real FHIR generation passed with networking disabled and alive-patient filtering
 Publish only code, checksum and scanner metadata; no generated patient output is released.
 Runtime SHA-256: 33b36f37163db67d36fb5ff515027fee666933ddad2a37628708abcec4f8005b.
 Historical generation/import evidence continues to identify the older JAR and is not rewritten.
+The deployed private ARM runtime generated fifty patients in 94.185 seconds; HAPI imported fifty in 121.201 seconds in hosted CI.
 No-go on a future scan or regression failure: block image promotion and investigate; do not suppress vulnerabilities.
 Source: https://github.com/varmaleena/VeriMed/releases/tag/synthea-4.0.0-security.1
 Source: https://trivy.dev/docs/latest/coverage/language/

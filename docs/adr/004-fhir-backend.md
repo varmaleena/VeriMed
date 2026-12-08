@@ -10,7 +10,8 @@ Its sandbox deployment took 208 seconds, with an estimated $1 spike cost.
 Evidence: [HealthLake metrics](../spikes/s4-healthlake.json).
 These runs used different generated cohorts and environments; they are not a controlled speed comparison.
 The recovered local H2 run with 23 patients is historical partial evidence, not an acceptance result.
-The maintained Synthea security rebuild must pass generation and complete import regressions separately.
+The maintained security rebuild also passed a fifty-patient HAPI import in 121.201 seconds.
+Evidence: [security regression](../spikes/s4-hapi-security-regression.json), run 47999340156.
 Keep authentication, tenant authorization, transport validation and fail-closed behavior across backends.
 Do not infer that a deployed HAPI tenant store exists from the hosted CI benchmark.
 Fallback: HealthLake through CDK, subject to an explicit operating window and available funding.

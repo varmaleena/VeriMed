@@ -1,5 +1,22 @@
 # Phase 0 blockers
 
+## Current verification checkpoint — 2026-12-08
+
+Historical entries below retain the conditions observed on their recorded dates.
+Hosted CI is now green at run 47999340156, including clean bootstrap/test, security scans,
+schema/RLS and Valkey integration, the patched runtime image, and the complete fifty-patient
+HAPI import (121.201 seconds). The former upstream-JAR security and incomplete-HAPI gates
+are resolved by the maintained rebuild and saved regression evidence.
+The private AWS runtime also generated fifty patients with encrypted, versioned output verified.
+Hosted browser sign-in, OAuth/PKCE, origin denial and secure cookies passed; browser CSP
+violations are zero after removing the external Google Fonts import. A shared process tracer
+fixed separate Next.js bundle state; the complete web/API/authorization/database trace now passes.
+Invalid CSRF and altered sessions are rejected, direct origin access is denied, and the
+temporary probe identity was removed. Evidence: web-verification.json.
+Remaining external gates include separate hub credentials/funding, cross-account PrivateLink,
+Sentry project/DSN, alert delivery, and a new approved live FHIR recording window.
+Account membership and billing topology have not changed.
+
 ## Credit and account-topology verification — 2026-12-08
 
 The owner authorized the contact aliases leevarma2+chartvigil-mgmt@gmail.com and

@@ -1,7 +1,7 @@
 # ADR 025: Managed HTTPS for the dev web application
 
 Date: 2026-11-22
-Status: Accepted for synthetic-data dev; deployment verification pending.
+Status: Accepted for synthetic-data dev; hosted login/security/distributed-trace verification passed 2026-12-08.
 
 The owner selected an AWS-managed hostname rather than supplying a domain.
 Use CloudFront's HTTPS hostname, WAF, and a native Lambda Web Function origin.

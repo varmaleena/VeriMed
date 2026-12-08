@@ -1,0 +1,8 @@
+{
+  "backend": "hapi",
+  "patients": 50,
+  "seconds": 121.201226367,
+  "ci_run": 47999340156,
+  "source_commit": "69072349aeb1f2688b6bc63a8b09ae5e84a367d7",
+  "generator": "Synthea v4.0.0 security.1"
+}

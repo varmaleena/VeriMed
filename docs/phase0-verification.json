@@ -1,10 +1,11 @@
 {
   "status": "PASS",
-  "commit": "dad1bb88c60b86abde55762e0789e851cdbbb63f",
-  "run_url": "https://github.com/varmaleena/VeriMed/actions/runs/45115299510",
+  "commit": "69072349aeb1f2688b6bc63a8b09ae5e84a367d7",
+  "run_url": "https://github.com/varmaleena/VeriMed/actions/runs/47999340156",
   "clean_clone_bootstrap_and_test": true,
   "hapi_patient_count": 50,
-  "hapi_import_seconds": 103.95891458300002,
+  "hapi_import_seconds": 121.201226367,
+  "hapi_evidence": "spikes/s4-hapi-security-regression.json",
   "hosted_oidc_foundation_run": "https://github.com/varmaleena/VeriMed/actions/runs/45115301401",
   "outstanding_external_setup": [
     "separate management/hub account access",

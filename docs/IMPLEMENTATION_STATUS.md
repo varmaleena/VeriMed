@@ -32,11 +32,14 @@ and physician 200. API, authorization and database spans arrived in encrypted aw
 with thirty-day retention; the temporary identity was removed. The expired FHIR route returns 410.
 Evidence: tracing-verification.json. This proves API-to-database tracing, not the hosted web hop.
 
-December 8 checkpoint: hosted CI passed at run 47994727779. The real Docker-hosted HAPI benchmark
-loaded fifty patients in 103.96 seconds, with evidence in phase0-verification.json and spikes/s4-hapi.json.
-CloudFront/Cognito hosted login was verified before the new CSP/forwarding deployment; its full
-browser and distributed-trace checks are being rerun. The patched Synthea ARM build is now SUCCEEDED;
+December 8 checkpoint: hosted CI passed at run 47999340156. The security rebuild's real Docker-hosted
+HAPI benchmark loaded fifty patients in 121.201 seconds; evidence is in phase0-verification.json
+and spikes/s4-hapi-security-regression.json. Hosted browser sign-in passed with zero CSP violations,
+and the OAuth/PKCE and secure-cookie checks passed. The complete web/API/authorization/database
+trace passed after sharing tracer state across Next.js bundles. Invalid CSRF and altered-session
+negative checks passed; the temporary identity was removed. Evidence: web-verification.json.
+The patched ARM build succeeded;
 the patched image is deployed and passed a real fifty-patient runtime regression: 43,014 resources
 in 94.185 seconds, with KMS encryption, version and checksum checks passing. Evidence is in
 synthea-security-runtime.json and synthea-security-generation-50.json. HealthLake was not recreated.
-The current local suite passes 190 Python tests and twenty infrastructure tests. Phase 1 remains open.
+The current local suite passes 191 Python tests and twenty infrastructure tests. Phase 1 remains open.
