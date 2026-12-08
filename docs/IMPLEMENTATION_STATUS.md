@@ -4,16 +4,16 @@ The owner requested ordered implementation of all phases on November 19, with ow
 until the end. Automated verification continues for every slice. UI polish remains deferred.
 A phase is not marked complete merely because its code exists; deployment and acceptance gaps stay explicit.
 
-| Phase | Current state                                                                                                     | Remaining acceptance work                                                                               |
-| ----- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark | Separate management/hub account setup remains an external topology prerequisite                         |
-| 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, distributed tracing, CKS runtime/quotas IaC | Hub account/live PrivateLink/cache, reference mirror, Sentry, mutation idempotency and final acceptance |
-| 2     | Not started                                                                                                       | Real ingestion, simulator, transcript/draft storage and read-only workspace                             |
-| 3     | Not started                                                                                                       | AgentCore audit graph, grounding/numeric checks and streamed findings                                   |
-| 4     | Not started                                                                                                       | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts                                   |
-| 5     | Not started                                                                                                       | MSP provisioning/fleet/metering and second cell                                                         |
-| 6     | Not started                                                                                                       | Measured evaluation, load/chaos/security/accessibility and runbooks                                     |
-| 7     | Not started                                                                                                       | UI polish, HLD, demo/submission package and final owner testing                                         |
+| Phase | Current state                                                                                                      | Remaining acceptance work                                                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark  | Separate management/hub account setup remains an external topology prerequisite   |
+| 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, tracing, durable mutation admission, CKS IaC | Hub account/live PrivateLink/cache, reference mirror, Sentry and final acceptance |
+| 2     | Not started                                                                                                        | Real ingestion, simulator, transcript/draft storage and read-only workspace       |
+| 3     | Not started                                                                                                        | AgentCore audit graph, grounding/numeric checks and streamed findings             |
+| 4     | Not started                                                                                                        | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts             |
+| 5     | Not started                                                                                                        | MSP provisioning/fleet/metering and second cell                                   |
+| 6     | Not started                                                                                                        | Measured evaluation, load/chaos/security/accessibility and runbooks               |
+| 7     | Not started                                                                                                        | UI polish, HLD, demo/submission package and final owner testing                   |
 
 Account topology remains separate management/hub/cell accounts. Only the standalone dev-cell profile
 exists. On December 8 the owner explicitly authorized management and hub Gmail aliases, recorded in
@@ -63,3 +63,20 @@ and 56,559 resources in 100.471 seconds. Immutable-version, checksum and KMS che
 Evidence: synthea-large-cohort-verification.json, synthea-bounded-runtime.json and
 synthea-bounded-generation-50.json. The Windows large-bundle memory measurement and
 the successful real Linux task are separate observations; no worst-case memory certification is claimed.
+
+The next Phase 1 slice adds durable mutation admission: checksum-recorded revision 004,
+forced tenant-and-actor RLS, private owner-controlled completion and receipt-only replay.
+The real dev Aurora check passed sixteen concurrent attempts with one successful owner,
+cross-scope negative checks, unknown-outcome blocking and runtime-reader denial.
+All probe metadata was removed; no clinical records were created. No product mutation
+endpoint was fabricated: command-specific writer bindings/Cedar policies arrive with Phase 2.
+See PHASE1_IDEMPOTENCY_TEST.md and idempotency-aurora-verification.json.
+
+The idempotency source revision passed both hosted CI runs, including real PostgreSQL
+concurrency/RLS integration and all security checks. CDK deployed it to the existing
+dev API while preserving its restricted reader credential. The complete live schema
+regression and browser OAuth/session/CSRF/distributed-trace checks passed afterward.
+The schema verifier now explicitly checks reader denial for the separate operational
+mutation table rather than treating it as readable clinical storage. Evidence is in
+idempotency-deployment-verification.json, platform-schema-verification.json and
+web-verification.json. Phase 1's external acceptance gates remain open.

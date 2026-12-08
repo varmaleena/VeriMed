@@ -1,5 +1,6 @@
 """Read-only Worklist API, reached through API Gateway's Cognito authorizer."""
 
+import asyncio
 import json
 import os
 from datetime import UTC, datetime
@@ -21,6 +22,7 @@ from app.database import begin_transaction
 from app.error_reporting import configure as configure_error_reporting
 from app.error_reporting import report
 from app.fhir import PatientPage, read_patients
+from app.mutation_route import IdempotentRoute, MutationFence, MutationIdentity
 from app.telemetry import TraceMiddleware, configure, log_trace_ids
 
 provider = configure()
@@ -30,6 +32,11 @@ logger = structlog.get_logger()
 configure_error_reporting()
 begin_read_transaction = begin_transaction
 app = FastAPI(title="ChartVigil cell API", version="0.1.0", root_path="/v1")
+app.router.route_class = IdempotentRoute
+app.state.mutation_store = (
+    None  # Bind a separately scoped writer when Phase 2 adds commands.
+)
+app.add_middleware(MutationFence, router=app.router)
 app.add_middleware(TraceMiddleware)
 bearer = HTTPBearer(auto_error=False)
 Status = Literal[
@@ -101,7 +108,9 @@ def authorize(user: Principal, action: str = "ListEncounters") -> None:
     with tracer.start_as_current_span(
         "authorization.list_patients"
         if action == "ListPatients"
-        else "authorization.list_encounters",
+        else "authorization.list_encounters"
+        if action == "ListEncounters"
+        else "authorization.mutation",
         record_exception=False,
         set_status_on_exception=False,
     ):
@@ -136,6 +145,16 @@ def authorize(user: Principal, action: str = "ListEncounters") -> None:
         )
     if result["decision"] != "ALLOW" or result.get("errors"):
         raise HTTPException(403, "Clinical data access is not permitted")
+
+
+async def authorize_mutation(request: Request, action: str) -> MutationIdentity:
+    credentials = await bearer(request)
+    user = principal(request, credentials)
+    await asyncio.to_thread(authorize, user, action)
+    return MutationIdentity(user.tenant_id, user.sub)
+
+
+app.state.mutation_authorize = authorize_mutation
 
 
 def list_encounters(

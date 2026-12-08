@@ -87,13 +87,10 @@ def test_first_install_applies_revisions_in_one_transaction() -> None:
     client = EmptyDatabase()
     assert apply(client, CONNECTION) == list(REVISIONS)
     assert client.committed and not client.rolled_back
-    assert (
-        sum(
-            sql.startswith("INSERT INTO platform_meta.applied_revisions")
-            for sql in client.calls
-        )
-        == 3
-    )
+    assert sum(
+        sql.startswith("INSERT INTO platform_meta.applied_revisions")
+        for sql in client.calls
+    ) == len(REVISIONS)
 
 
 def test_mid_revision_error_rolls_back_entire_install() -> None:

@@ -1,0 +1,17 @@
+{
+  "verified_at": "2026-12-08T14:05:16.891998+00:00",
+  "status": "PASS",
+  "source_revision": "1c210245aa43d5cffc08d79056a58210def75ac8",
+  "stack_status": "UPDATE_COMPLETE",
+  "lambda_active": true,
+  "lambda_update_successful": true,
+  "code_sha256_base64": "CZP0brxEk14Nxw85trQiEOLy253Op74Ew2ZagH8hAYM=",
+  "bundle_manifest_sha256": "10c0e1f958d7901fec0dd83716921c314c2b6223b95f63c22740c87cfce2643c",
+  "runtime_reader_preserved": true,
+  "expired_fhir_permissions_removed": true,
+  "cdk_nag_synth_passed": true,
+  "clinical_mutation_routes_added": false,
+  "schema_revision": "004_idempotency",
+  "cost_estimate_usd_upper_bound": 0.1,
+  "cost_estimate_note": "Incremental validation estimate only, not account billing; no additional datastore or continuously running resource created."
+}

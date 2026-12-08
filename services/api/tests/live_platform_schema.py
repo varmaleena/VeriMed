@@ -10,6 +10,7 @@ from uuid import uuid4
 
 import boto3  # type: ignore[import-untyped]
 from app.database import begin_transaction
+from app.migration_source import REVISIONS
 from app.schema import NEW_TABLES
 from botocore.config import Config  # type: ignore[import-untyped]
 from botocore.exceptions import ClientError  # type: ignore[import-untyped]
@@ -51,6 +52,7 @@ WHERE n.nspname='public' AND c.relkind='r' ORDER BY c.relname""")
         "encounters",
         "ledger_events",
         "ledger_heads",
+        "mutation_requests",
     }
     actual = {table["name"] for table in catalog}
     if actual != expected or not all(
@@ -71,7 +73,7 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
     head = rows("SELECT version_num FROM platform_meta.alembic_version")[0][
         "version_num"
     ]
-    if head != "003_platform":
+    if head != REVISIONS[-1]:
         raise RuntimeError("Unexpected platform revision")
 
     checks: list[str] = []
@@ -165,6 +167,7 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
         "claim_span",
         "note_immutable",
         "note_hash",
+        "mutation_reader_denial",
     ):
         tx = begin_transaction(client, connection)
         finish = {
@@ -176,6 +179,11 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
             ids = seeded(tx)
             if case == "read_isolation":
                 for table in catalog:
+                    # Operational admission metadata has a distinct command role.
+                    # The API reader's denial is checked in its own transaction:
+                    # PostgreSQL aborts a transaction after a permission failure.
+                    if table["name"] == "mutation_requests":
+                        continue
                     count = rows(
                         "SELECT count(*) AS count FROM public."
                         + table["name"]
@@ -191,7 +199,10 @@ JOIN pg_namespace n ON n.oid=c.connamespace WHERE n.nspname='public' AND c.conty
                 continue
             expected_message = ""
             try:
-                if case == "write_isolation":
+                if case == "mutation_reader_denial":
+                    expected_message = "permission denied for table mutation_requests"
+                    execute("SELECT operation_id FROM mutation_requests LIMIT 1", tx)
+                elif case == "write_isolation":
                     expected_message = "row-level security"
                     execute(
                         "INSERT INTO users(tenant_id,cognito_sub) VALUES (CAST(:t AS uuid),:sub)",

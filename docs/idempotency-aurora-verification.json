@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-08T13:49:59.491550+00:00",
+  "applied_revisions": [],
+  "real_aurora_data_api": true,
+  "concurrent_attempts": 16,
+  "successful_admissions": 1,
+  "checks": [
+    "sixteen_concurrent_attempts_one_handler_admission",
+    "foreign_owner_completion_denied",
+    "completed_receipt_replays_and_cannot_be_downgraded",
+    "changed_request_conflicts",
+    "actor_rls_and_key_namespace_isolation",
+    "tenant_rls_and_key_namespace_isolation",
+    "unknown_outcome_never_re_admitted",
+    "existing_runtime_reader_denied_receipt_access"
+  ],
+  "clinical_records_created": false,
+  "diagnostic_rows_remaining": 0,
+  "estimated_validation_cost_usd_upper_bound": 0.1
+}

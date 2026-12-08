@@ -3,6 +3,7 @@
 import asyncio
 import os
 
+from app.migration_source import REVISIONS
 from app.schema import NEW_TABLES
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -23,6 +24,7 @@ WHERE n.nspname='public' AND c.relkind='r'""")
                 "encounters",
                 "ledger_events",
                 "ledger_heads",
+                "mutation_requests",
             }
             if {row["relname"] for row in rows} != expected or not all(
                 row["relrowsecurity"] and row["relforcerowsecurity"] for row in rows
@@ -34,12 +36,12 @@ WHERE n.nspname='public' AND c.relkind='r'""")
             history = await connection.scalar(
                 text("SELECT count(*) FROM platform_meta.applied_revisions")
             )
-            if head != "003_platform" or history != 3:
+            if head != REVISIONS[-1] or history != len(REVISIONS):
                 raise RuntimeError(
                     "Clean-install migration history verification failed"
                 )
             print(
-                "Real PostgreSQL clean install verified: 26 forced-RLS clinical tables, 3 checksum-recorded revisions."
+                "Real PostgreSQL clean install verified: 27 forced-RLS tables, 4 checksum-recorded revisions."
             )
     finally:
         await engine.dispose()
