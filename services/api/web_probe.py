@@ -59,7 +59,13 @@ def main() -> int:
     state = Path(".phase1-api/web-probe-cleanup.json")
     try:
         stack = cf.describe_stacks(StackName="CellWeb")["Stacks"][0]
-        if stack["StackStatus"] not in {"CREATE_COMPLETE", "UPDATE_COMPLETE"}:
+        # Traffic can be verified during a rolling update; this never marks the deployment complete.
+        report["deployment_status"] = stack["StackStatus"]
+        if stack["StackStatus"] not in {
+            "CREATE_COMPLETE",
+            "UPDATE_COMPLETE",
+            "UPDATE_IN_PROGRESS",
+        }:
             raise RuntimeError("Hosted stack is not ready")
         tags = {item["Key"]: item["Value"] for item in stack["Tags"]}
         if any(
@@ -154,6 +160,7 @@ window.__cspViolations.push(event.effectiveDirective);
                     violations = browser_page.evaluate("window.__cspViolations || []")
                     if violations:
                         report["browser_csp_violation_count"] = len(violations)
+                        report["browser_csp_directives"] = sorted(set(violations))
                         raise RuntimeError("Browser CSP violations detected")
                     report["actual_browser_login_button"] = True
                     report["browser_csp_violation_count"] = 0
