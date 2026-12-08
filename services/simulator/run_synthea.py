@@ -23,8 +23,19 @@ if __name__ == "__main__":
             + " resources."
         )
         print("NDJSON generation completed; submit it through run_fhir_loader.py.")
-    except Exception:  # noqa: BLE001 -- Keep synthetic identifiers and paths out of application logs.
+    except Exception as error:  # noqa: BLE001 -- Keep synthetic identifiers and paths out of application logs.
+        safe_reasons = {
+            "SYNTHEA_OutOfMemoryError",
+            "SYNTHEA_UnsupportedClassVersionError",
+            "SYNTHEA_NoClassDefFoundError",
+            "SYNTHEA_ClassNotFoundException",
+            "SYNTHEA_PROCESS_EXIT",
+        }
         print(
             "Synthea run failed; verify the JAR checksum, Java runtime and new output directory."
+        )
+        print(
+            "Failure category: "
+            + (str(error) if str(error) in safe_reasons else type(error).__name__)
         )
         raise SystemExit(1) from None

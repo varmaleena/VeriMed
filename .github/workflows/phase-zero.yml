@@ -145,6 +145,8 @@ jobs:
         run: make bootstrap && make test
       - run: uv run --all-packages python services/simulator/prepare_image.py
       - name: Generate fifty real patients with the security rebuild
+        env:
+          JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2
         run: uv run --all-packages python services/simulator/run_synthea.py --jar .build-synthea/synthea.jar --output .phase1-fhir/hapi-cohort --population 50
       - run: uv run python spikes/s4_prepare_synthea.py .phase1-fhir/hapi-cohort/fhir .phase1-fhir/hapi-benchmark
       - name: Measure the complete PostgreSQL-backed HAPI import

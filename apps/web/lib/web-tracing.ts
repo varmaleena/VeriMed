@@ -1,5 +1,11 @@
 import "server-only";
-import { context, propagation, ROOT_CONTEXT, trace } from "@opentelemetry/api";
+import {
+  context,
+  defaultTextMapGetter,
+  defaultTextMapSetter,
+  ROOT_CONTEXT,
+  trace,
+} from "@opentelemetry/api";
 import {
   NodeTracerProvider,
   ParentBasedSampler,
@@ -17,6 +23,7 @@ import { PutTraceSegmentsCommand, XRayClient } from "@aws-sdk/client-xray";
 import { traceDocument } from "./trace-document";
 
 let provider: NodeTracerProvider | undefined;
+const propagator = new W3CTraceContextPropagator();
 
 class OperationalExporter implements SpanExporter {
   private readonly client = new XRayClient({
@@ -64,21 +71,27 @@ export function configureWebTracing(): void {
     spanProcessors: [new SimpleSpanProcessor(new OperationalExporter())],
     forceFlushTimeoutMillis: 1500,
   });
-  provider.register({ propagator: new W3CTraceContextPropagator() });
+  // Next.js owns the global provider. Manual clinical spans use this private provider
+  // so framework registration order cannot silently disable their exporter.
 }
 
 export function startCellRead(incoming: string | null) {
   const parent =
     incoming && /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/.test(incoming)
-      ? propagation.extract(ROOT_CONTEXT, { traceparent: incoming })
+      ? propagator.extract(
+          ROOT_CONTEXT,
+          { traceparent: incoming },
+          defaultTextMapGetter,
+        )
       : context.active();
-  const span = trace
+  const span = (provider ?? trace)
     .getTracer("chartvigil.web")
     .startSpan("web.cell.read", {}, parent);
   const carrier: Record<string, string> = {};
-  propagation.inject(
+  propagator.inject(
     trace.setSpanContext(ROOT_CONTEXT, span.spanContext()),
     carrier,
+    defaultTextMapSetter,
   );
   return { span, traceparent: carrier.traceparent };
 }

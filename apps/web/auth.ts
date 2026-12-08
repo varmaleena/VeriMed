@@ -14,12 +14,23 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   session: { strategy: "jwt", maxAge: 900 },
   pages: { signIn: "/login" },
   logger: {
-    error() {
+    error(error) {
+      const category =
+        "type" in error && typeof error.type === "string"
+          ? error.type
+          : "AUTH_FAILED";
+      const allowed = new Set([
+        "CallbackRouteError",
+        "OAuthCallbackError",
+        "OAuthAccountNotLinked",
+        "InvalidCheck",
+        "MissingCSRF",
+        "Configuration",
+        "AccessDenied",
+      ]);
       console.error(
-        JSON.stringify({
-          event: "authentication_failed",
-          error_code: "AUTH_FAILED",
-        }),
+        "AUTH_FAILED",
+        allowed.has(category) ? category : "AUTH_FAILED",
       );
     },
     warn() {

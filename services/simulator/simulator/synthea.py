@@ -48,12 +48,26 @@ def generate(jar: Path, output: Path, population: int = 50) -> Path:
     result = subprocess.run(
         command,
         stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
         timeout=1800,
         check=False,
     )
     if result.returncode:
-        raise RuntimeError("Synthea generation failed")
+        # Never forward JVM output: it may contain synthetic clinical content.
+        reason = next(
+            (
+                name
+                for name in (
+                    "OutOfMemoryError",
+                    "UnsupportedClassVersionError",
+                    "NoClassDefFoundError",
+                    "ClassNotFoundException",
+                )
+                if name.encode() in result.stderr
+            ),
+            "PROCESS_EXIT",
+        )
+        raise RuntimeError("SYNTHEA_" + reason)
     dataset = prepare(output / "fhir", output / "resources.ndjson", population)
     (output / "generation.json").write_text(
         json.dumps(

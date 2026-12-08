@@ -28,6 +28,22 @@ for (const level of ["log", "info", "warn", "error", "debug"]) {
           },
         }),
       );
+    } else if (args[0] === "AUTH_FAILED") {
+      const allowed = new Set([
+        "CallbackRouteError",
+        "OAuthCallbackError",
+        "OAuthAccountNotLinked",
+        "InvalidCheck",
+        "MissingCSRF",
+        "Configuration",
+        "AccessDenied",
+      ]);
+      write(
+        JSON.stringify({
+          event: "authentication_failed",
+          error_code: allowed.has(args[1]) ? args[1] : "AUTH_FAILED",
+        }),
+      );
     } else write(JSON.stringify({ event: "web_runtime", level }));
   };
 }
