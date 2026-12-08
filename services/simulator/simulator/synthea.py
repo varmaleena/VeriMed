@@ -12,6 +12,40 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 SYNTHEA_SHA256 = "33b36f37163db67d36fb5ff515027fee666933ddad2a37628708abcec4f8005b"
 
 
+def failure_category(error: Exception) -> str:
+    """Only fixed categories may leave the generation boundary."""
+    categories = {
+        "Synthetic FHIR bundle exceeds the size bound": "BUNDLE_SIZE_LIMIT",
+        "Expected actual Synthea FHIR transaction bundles": "INVALID_BUNDLE_TYPE",
+        "Expected one patient per synthetic transaction": "INVALID_PATIENT_BUNDLE",
+        "Synthea did not produce enough distinct patients": "INSUFFICIENT_PATIENTS",
+        "Synthetic resource is missing its identity": "MISSING_RESOURCE_ID",
+        "Synthetic chart has an unresolved internal reference": "UNRESOLVED_REFERENCE",
+        "FHIR input size is outside the permitted bounds": "DATASET_SIZE_LIMIT",
+        "FHIR resource exceeds the input bound": "RESOURCE_SIZE_LIMIT",
+        "FHIR input contains an invalid resource identity": "INVALID_RESOURCE_ID",
+        "FHIR import contains duplicate resource identities": "DUPLICATE_RESOURCE_ID",
+        "FHIR cohort does not contain the expected patient count": "COHORT_COUNT_MISMATCH",
+        "Synthea JAR does not match the verified security rebuild": "UNVERIFIED_JAR",
+    }
+    known_java = {
+        "SYNTHEA_" + name
+        for name in (
+            "OutOfMemoryError",
+            "UnsupportedClassVersionError",
+            "NoClassDefFoundError",
+            "ClassNotFoundException",
+            "PROCESS_EXIT",
+        )
+    }
+    message = str(error)
+    return (
+        message
+        if message in known_java
+        else categories.get(message, "GENERATION_UNAVAILABLE")
+    )
+
+
 def generate(jar: Path, output: Path, population: int = 50) -> Path:
     if not 1 <= population <= 50:
         raise ValueError("Synthetic population must be between 1 and 50")

@@ -5,7 +5,20 @@ from pathlib import Path
 
 import pytest
 from simulator import synthea
-from simulator.synthea import generate, prepare
+from simulator.synthea import failure_category, generate, prepare
+
+
+def test_validation_diagnostics_never_serialize_unknown_error_content() -> None:
+    assert (
+        failure_category(
+            ValueError("Synthetic chart has an unresolved internal reference")
+        )
+        == "UNRESOLVED_REFERENCE"
+    )
+    assert (
+        failure_category(ValueError("unit-private-clinical-marker"))
+        == "GENERATION_UNAVAILABLE"
+    )
 
 
 def test_java_failure_never_exposes_clinical_stderr(
