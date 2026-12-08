@@ -84,6 +84,7 @@ def main() -> None:
             "COGNITO_USER_POOL_ID": identity["UserPoolId"],
             "AUTH_COGNITO_ID": identity["ClientId"],
             "AUTH_COGNITO_ISSUER": identity["Issuer"],
+            "AUTH_COGNITO_LOGIN_ORIGIN": identity["LoginDomainUrl"],
             "CELL_API_URL": api["ApiUrl"],
             "VERIMED_WEB_ORIGIN": args.public_origin,
         }

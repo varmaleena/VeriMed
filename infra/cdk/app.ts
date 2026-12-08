@@ -62,6 +62,7 @@ if (app.node.tryGetContext("cellWeb") === "true") {
     userPoolId: required("COGNITO_USER_POOL_ID"),
     clientId: required("AUTH_COGNITO_ID"),
     issuer: required("AUTH_COGNITO_ISSUER"),
+    loginOrigin: required("AUTH_COGNITO_LOGIN_ORIGIN"),
     apiUrl: required("CELL_API_URL"),
     publicOrigin: required("VERIMED_WEB_ORIGIN"),
     env: { region, account: process.env.VERIMED_CELL_ACCOUNT },

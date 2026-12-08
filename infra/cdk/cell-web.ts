@@ -35,7 +35,12 @@ import {
   OriginSslPolicy,
   ResponseHeadersPolicy,
   ViewerProtocolPolicy,
+  Function as CloudFrontFunction,
+  FunctionCode,
+  FunctionRuntime,
+  FunctionEventType,
 } from "aws-cdk-lib/aws-cloudfront";
+import { TRUSTED_FORWARDING } from "./trusted-forwarding";
 import { HttpOrigin } from "aws-cdk-lib/aws-cloudfront-origins";
 import { CfnWebACL } from "aws-cdk-lib/aws-wafv2";
 
@@ -158,6 +163,7 @@ interface CellWebProps extends WebProps {
   issuer: string;
   apiUrl: string;
   publicOrigin: string;
+  loginOrigin: string;
 }
 
 export class CellWeb extends Stack {
@@ -170,6 +176,13 @@ export class CellWeb extends Stack {
     if (!props.objectKey.startsWith("revisions/") || !props.objectVersion)
       throw new Error("An immutable versioned web artifact is required");
     const origin = new URL(props.publicOrigin);
+    const login = new URL(props.loginOrigin);
+    if (
+      login.protocol !== "https:" ||
+      login.origin !== props.loginOrigin ||
+      !login.hostname.endsWith(".auth.us-east-1.amazoncognito.com")
+    )
+      throw new Error("A fixed regional Cognito login origin is required");
     if (
       origin.protocol !== "https:" ||
       origin.origin !== props.publicOrigin ||
@@ -267,6 +280,7 @@ export class CellWeb extends Stack {
           COGNITO_USER_POOL_ID: props.userPoolId,
           AUTH_COGNITO_ID: props.clientId,
           AUTH_COGNITO_ISSUER: props.issuer,
+          AUTH_COGNITO_LOGIN_ORIGIN: props.loginOrigin,
           AUTH_URL: props.publicOrigin,
           CELL_API_URL: props.apiUrl,
         },
@@ -331,6 +345,10 @@ export class CellWeb extends Stack {
         frameOptions: { frameOption: HeadersFrameOption.DENY, override: true },
       },
     });
+    const forwarding = new CloudFrontFunction(this, "TrustedForwarding", {
+      code: FunctionCode.fromInline(TRUSTED_FORWARDING),
+      runtime: FunctionRuntime.JS_2_0,
+    });
     const distribution = new Distribution(this, "Distribution", {
       webAclId: acl.attrArn,
       defaultBehavior: {
@@ -342,6 +360,9 @@ export class CellWeb extends Stack {
         }),
         viewerProtocolPolicy: ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
         allowedMethods: AllowedMethods.ALLOW_ALL,
+        functionAssociations: [
+          { eventType: FunctionEventType.VIEWER_REQUEST, function: forwarding },
+        ],
         cachePolicy: CachePolicy.CACHING_DISABLED,
         originRequestPolicy: OriginRequestPolicy.ALL_VIEWER_EXCEPT_HOST_HEADER,
         responseHeadersPolicy: headers,

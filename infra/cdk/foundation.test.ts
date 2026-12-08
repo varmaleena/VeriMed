@@ -15,11 +15,44 @@ import { CellSynthea } from "./cell-synthea";
 import { CellObservability } from "./cell-observability";
 import { CellWeb, CellWebAssets } from "./cell-web";
 import { GitHubDeploy } from "./github-deploy";
+import { TRUSTED_FORWARDING } from "./trusted-forwarding";
 import { SPAN_RETENTION_HANDLER } from "./span-retention-handler";
 import { runInNewContext } from "node:vm";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Key } from "aws-cdk-lib/aws-kms";
 import { CellLedger } from "./cell-ledger";
+
+test("CloudFront rejects mismatched hosts and replaces spoofed forwarding headers without losing cookies", () => {
+  const handler = runInNewContext(TRUSTED_FORWARDING + "; handler", {}) as (
+    event: unknown,
+  ) => { headers?: Record<string, { value: string }>; statusCode?: number };
+  const result = handler({
+    context: { distributionDomainName: "dunit.cloudfront.net" },
+    request: {
+      headers: {
+        host: { value: "dunit.cloudfront.net" },
+        "x-forwarded-host": { value: "evil.invalid" },
+        "x-forwarded-proto": { value: "http" },
+        forwarded: { value: "evil.invalid" },
+        baggage: { value: "unit-private-marker" },
+        cookie: { value: "unit-session" },
+      },
+    },
+  });
+  ok(result.headers?.["x-forwarded-host"].value === "dunit.cloudfront.net");
+  ok(result.headers?.["x-forwarded-proto"].value === "https");
+  ok(
+    result.headers?.cookie.value === "unit-session" &&
+      !result.headers?.baggage &&
+      !result.headers?.forwarded,
+  );
+  ok(
+    handler({
+      context: { distributionDomainName: "dunit.cloudfront.net" },
+      request: { headers: { host: { value: "other.cloudfront.net" } } },
+    }).statusCode === 403,
+  );
+});
 
 test("GitHub federation accepts only the specified repository dev environment and STS audience", () => {
   const app = new App();
@@ -75,6 +108,7 @@ test("Managed dev web requires IAM origin auth, WAF, no clinical caching, bounde
     userPoolId: "us-east-1_unit",
     clientId: "unit-client",
     issuer: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_unit",
+    loginOrigin: "https://unit.auth.us-east-1.amazoncognito.com",
     apiUrl: "https://unit.execute-api.us-east-1.amazonaws.com/v1",
     publicOrigin: "https://unit.cloudfront.net",
   });
