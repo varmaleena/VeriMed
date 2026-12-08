@@ -12,6 +12,7 @@ import structlog
 from opentelemetry import trace
 from pydantic import ValidationError
 
+from .quota import QuotaFailure, RequestQuota
 from .schemas import (
     ClassesResult,
     ClassMembership,
@@ -43,8 +44,11 @@ class UpstreamUnavailable(RuntimeError):
 
 
 class KnowledgeClient:
-    def __init__(self, http: httpx.AsyncClient) -> None:
+    def __init__(
+        self, http: httpx.AsyncClient, *, quota: RequestQuota | None = None
+    ) -> None:
         self.http = http
+        self.quota = quota
         self._lock = asyncio.Lock()
         self._last_request = 0.0
 
@@ -67,6 +71,8 @@ class KnowledgeClient:
                 if wait > 0:
                     await asyncio.sleep(wait)
                 self._last_request = time.monotonic()
+            if self.quota is not None:
+                await self.quota.reserve(provider)
             try:
                 with tracer.start_as_current_span(
                     "cks.reference.fetch",
@@ -207,6 +213,11 @@ class KnowledgeClient:
                     sources=sources,
                 ),
             )
+        except QuotaFailure as error:
+            return self._finish(
+                "normalize",
+                NormalizationResult(status="UNVERIFIED", reason=error.reason),
+            )
         except (UpstreamUnavailable, httpx.HTTPError):
             return self._finish(
                 "normalize",
@@ -278,6 +289,10 @@ class KnowledgeClient:
                     items=items,
                     sources=[source],
                 ),
+            )
+        except QuotaFailure as error:
+            return self._finish(
+                "classes", ClassesResult(status="UNVERIFIED", reason=error.reason)
             )
         except (UpstreamUnavailable, httpx.HTTPError):
             return self._finish(
@@ -375,6 +390,10 @@ class KnowledgeClient:
                     truncated=total is None or total > len(items),
                     sources=[source],
                 ),
+            )
+        except QuotaFailure as error:
+            return self._finish(
+                "labels", LabelsResult(status="UNVERIFIED", reason=error.reason)
             )
         except (UpstreamUnavailable, httpx.HTTPError):
             return self._finish(

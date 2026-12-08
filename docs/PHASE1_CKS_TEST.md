@@ -1,5 +1,34 @@
 # Phase 1 CKS reference-client verification
 
+## Shared provider budgets — December 8
+
+Hosted workers and direct service startup require `CKS_QUOTA_TABLE`; there is no
+per-process fallback when that configuration or the shared store is unavailable.
+Developer-only direct library smoke commands retain their local pacing.
+RxNorm and RxClass share eight reservations per fixed second. openFDA uses 100 per
+fixed minute and 400 per fixed UTC day, below half its documented no-key limits.
+Each HTTP retry consumes another reservation. A delayed permit that crosses its
+shortest window is rejected. Exhaustion returns `REFERENCE_QUOTA_EXHAUSTED`;
+storage/permission/transport failure returns `REFERENCE_QUOTA_UNAVAILABLE`.
+Both outcomes are `UNVERIFIED`; validated fresh cache hits remain usable.
+The `cks.quota.reserve` span and categorical log/metric contain no drug or tenant input.
+
+The real DynamoDB probe passed shared RxNorm/RxClass contention (8 allowed, 32 denied),
+next-second rollover without TTL cleanup, openFDA minute contention (100/20), and
+daily contention across five minute windows (400/50). It issued zero public-provider
+requests, cost was estimated below $0.01, and the temporary stack was verified deleted.
+Evidence: [quota verification](cks-quota-verification.json); rationale: [ADR 030](adr/030-shared-reference-provider-quotas.md).
+This proves the shared counter mechanism, not a deployed cross-account hub integration.
+
+To repeat, build the CDK package, deploy only `CksQuotaProbe` with context
+`cksQuotaProbe=true`, `env=dev`, `cell=a` using the authorized dev profile and
+`VERIMED_CELL_ACCOUNT` configuration. Run
+`.venv/Scripts/python.exe services/cks/quota_integration.py` against the fresh table.
+Always destroy that same tagged probe stack afterward; never reset the production
+hub counter table to repeat a test. The probe refuses another account or purpose tag.
+
+## Earlier reference-client checks
+
 This slice implements public-reference retrieval, not a deployed CKS service or clinical safety engine.
 UI work is deferred. No new AWS resources were created by these checks.
 

@@ -4,6 +4,8 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from cks import service
+from cks.quota import DynamoQuota
 from cks.schemas import ClassesResult, LabelsResult, NormalizationResult
 from cks.service import Caller, Settings, authorize, create_app
 from fastapi.testclient import TestClient
@@ -11,6 +13,17 @@ from starlette.requests import Request
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 TENANT = UUID("97d7aa7f-d4a0-4af0-ae84-131142081e90")
+
+
+@pytest.fixture(autouse=True)
+def isolated_startup_quota(monkeypatch: pytest.MonkeyPatch) -> None:
+    class UnusedSdk:
+        def close(self) -> None:
+            pass
+
+    monkeypatch.setattr(
+        service, "configured_quota", lambda: DynamoQuota(UnusedSdk(), "unit-quota")
+    )
 
 
 def settings() -> Settings:

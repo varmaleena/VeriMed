@@ -5,6 +5,7 @@ import { AwsSolutionsChecks } from "cdk-nag";
 import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
 import { CksIngress } from "./cks-ingress";
 import { HubCKS } from "./hub-cks";
+import { CksQuotaProbe } from "./cks-quotas";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { CellFoundation, HubFoundation } from "./foundation";
 import { CellIdentity } from "./cell-identity";
@@ -762,6 +763,37 @@ test("HubCKS isolates API/cache and permits reference retrieval only through IAM
   ok(api.Properties.VpcConfig && !worker.Properties.VpcConfig);
   ok(api.Properties.Environment.Variables.CKS_PRIVATE_MODE === "true");
   ok(!api.Properties.Environment.Variables.VALKEY_URL);
+  ok(worker.Properties.Environment.Variables.CKS_QUOTA_TABLE);
+  const quotaId = Object.keys(
+    template.findResources("AWS::DynamoDB::Table"),
+  )[0];
+  const quotaStatements = Object.values(
+    template.findResources("AWS::IAM::Policy"),
+  )
+    .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+    .filter((statement) =>
+      [statement.Action]
+        .flat()
+        .some((action: string) => action.startsWith("dynamodb:")),
+    );
+  ok(quotaStatements.length === 1);
+  ok(quotaStatements[0].Action === "dynamodb:UpdateItem");
+  const quotaResources = [quotaStatements[0].Resource].flat();
+  ok(quotaResources.length === 1);
+  ok(
+    JSON.stringify(quotaResources[0]) ===
+      JSON.stringify({ "Fn::GetAtt": [quotaId, "Arn"] }),
+  );
+  template.hasResourceProperties("AWS::DynamoDB::Table", {
+    BillingMode: "PAY_PER_REQUEST",
+    TimeToLiveSpecification: { AttributeName: "expires_at", Enabled: true },
+    SSESpecification: {
+      SSEEnabled: true,
+      SSEType: "KMS",
+      KMSMasterKeyId: Match.anyValue(),
+    },
+    DeletionProtectionEnabled: true,
+  });
   ok(api.Properties.Environment.Variables.CKS_CACHE_SECRET_ARN);
   const groups = Object.values(
     template.findResources("AWS::EC2::SecurityGroup"),
@@ -772,6 +804,25 @@ test("HubCKS isolates API/cache and permits reference retrieval only through IAM
       !ingress.some((rule: { CidrIp?: string }) => rule.CidrIp === "0.0.0.0/0"),
     );
   }
+  app.synth();
+});
+
+test("Temporary quota probe contains only a removable encrypted TTL table", () => {
+  const app = new App();
+  const stack = new CksQuotaProbe(app, "QuotaProbe", {
+    env: { account: "111111111111", region: "us-east-1" },
+  });
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+  const template = Template.fromStack(stack);
+  template.resourceCountIs("AWS::DynamoDB::Table", 1);
+  template.resourceCountIs("AWS::Lambda::Function", 0);
+  template.resourceCountIs("AWS::EC2::VPC", 0);
+  template.hasResourceProperties("AWS::DynamoDB::Table", {
+    BillingMode: "PAY_PER_REQUEST",
+    DeletionProtectionEnabled: false,
+    TimeToLiveSpecification: { AttributeName: "expires_at", Enabled: true },
+    PointInTimeRecoverySpecification: { PointInTimeRecoveryEnabled: true },
+  });
   app.synth();
 });
 

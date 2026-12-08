@@ -4,16 +4,16 @@ The owner requested ordered implementation of all phases on November 19, with ow
 until the end. Automated verification continues for every slice. UI polish remains deferred.
 A phase is not marked complete merely because its code exists; deployment and acceptance gaps stay explicit.
 
-| Phase | Current state                                                                                                                                  | Remaining acceptance work                                                                             |
-| ----- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark                              | Separate management/hub account setup remains an external topology prerequisite                       |
-| 1     | In progress: auth, real Patients/Worklist, ledger, full cell schema, real 50-patient FHIR import, private hosted Synthea task, CKS runtime IaC | Hub account/live PrivateLink/cache, mirror/quotas, hosting/observability and final integration checks |
-| 2     | Not started                                                                                                                                    | Real ingestion, simulator, transcript/draft storage and read-only workspace                           |
-| 3     | Not started                                                                                                                                    | AgentCore audit graph, grounding/numeric checks and streamed findings                                 |
-| 4     | Not started                                                                                                                                    | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts                                 |
-| 5     | Not started                                                                                                                                    | MSP provisioning/fleet/metering and second cell                                                       |
-| 6     | Not started                                                                                                                                    | Measured evaluation, load/chaos/security/accessibility and runbooks                                   |
-| 7     | Not started                                                                                                                                    | UI polish, HLD, demo/submission package and final owner testing                                       |
+| Phase | Current state                                                                                                     | Remaining acceptance work                                                                               |
+| ----- | ----------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark | Separate management/hub account setup remains an external topology prerequisite                         |
+| 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, distributed tracing, CKS runtime/quotas IaC | Hub account/live PrivateLink/cache, reference mirror, Sentry, mutation idempotency and final acceptance |
+| 2     | Not started                                                                                                       | Real ingestion, simulator, transcript/draft storage and read-only workspace                             |
+| 3     | Not started                                                                                                       | AgentCore audit graph, grounding/numeric checks and streamed findings                                   |
+| 4     | Not started                                                                                                       | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts                                   |
+| 5     | Not started                                                                                                       | MSP provisioning/fleet/metering and second cell                                                         |
+| 6     | Not started                                                                                                       | Measured evaluation, load/chaos/security/accessibility and runbooks                                     |
+| 7     | Not started                                                                                                       | UI polish, HLD, demo/submission package and final owner testing                                         |
 
 Account topology remains separate management/hub/cell accounts. Only the standalone dev-cell profile
 exists. On December 8 the owner explicitly authorized management and hub Gmail aliases, recorded in
@@ -43,3 +43,11 @@ the patched image is deployed and passed a real fifty-patient runtime regression
 in 94.185 seconds, with KMS encryption, version and checksum checks passing. Evidence is in
 synthea-security-runtime.json and synthea-security-generation-50.json. HealthLake was not recreated.
 The current local suite passes 191 Python tests and twenty infrastructure tests. Phase 1 remains open.
+
+December 8 follow-up: CKS shared provider quotas are implemented with a hub CMK-encrypted
+DynamoDB table, conditional atomic reservations, fail-closed error states, and payload-free
+telemetry. Real concurrency/rollover checks passed in an isolated temporary dev table;
+the probe stack was verified deleted. Evidence: cks-quota-verification.json and ADR 030.
+The hub service itself remains undeployed; this does not close PrivateLink acceptance.
+The updated local suite passes 204 Python and 21 infrastructure tests, including cdk-nag synthesis.
+Strict CKS typing, lint and formatting pass. Hosted branch CI is the next verification gate.

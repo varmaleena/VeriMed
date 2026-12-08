@@ -33,6 +33,7 @@ import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { Construct } from "constructs";
 import { CksCaller, CksIngress } from "./cks-ingress";
+import { providerQuotaTable } from "./cks-quotas";
 
 export interface HubCksProps extends StackProps {
   bundle: string;
@@ -167,6 +168,8 @@ export class HubCKS extends Stack {
       assumedBy: new ServicePrincipal("lambda.amazonaws.com"),
     });
     collectorLogs.grantWrite(collectorRole);
+    const quotaTable = providerQuotaTable(this, key);
+    quotaTable.grant(collectorRole, "dynamodb:UpdateItem");
     const worker = new Function(this, "ReferenceWorker", {
       runtime: Runtime.PYTHON_3_12,
       architecture: Architecture.X86_64,
@@ -176,6 +179,7 @@ export class HubCKS extends Stack {
       timeout: Duration.seconds(18),
       logGroup: collectorLogs,
       role: collectorRole,
+      environment: { CKS_QUOTA_TABLE: quotaTable.tableName },
     });
     const apiLogs = log("ApiLogs");
     const apiRole = new Role(this, "ApiRole", {
@@ -277,7 +281,7 @@ export class HubCKS extends Stack {
       Validations.of(target).acknowledge({
         id: "AwsSolutions::AwsSolutions-IAM5",
         reason:
-          "Log writes require the generated log group's stream ARN suffix; VPC ENI operations require dynamic resources. Worker invocation and secret reads are explicitly scoped.",
+          "Log writes require generated stream ARN suffixes; VPC ENI operations require dynamic resources. KMS envelope-encryption action families are scoped to this hub key. Worker, quota table and secret permissions are explicitly scoped.",
       });
     Validations.of(credential).acknowledge({
       id: "AwsSolutions::AwsSolutions-SMG4",

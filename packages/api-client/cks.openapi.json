@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "ChartVigil private reference API",
-    "description": "HIPAA-aligned design, synthetic data only. Drug-only service requests.",
+    "description": "HIPAA-aligned design, synthetic data only. Drug-only service requests. Fresh upstream attempts require a shared quota reservation; exhaustion or quota-store failure returns UNVERIFIED with REFERENCE_QUOTA_EXHAUSTED or REFERENCE_QUOTA_UNAVAILABLE.",
     "version": "0.1.0"
   },
   "paths": {

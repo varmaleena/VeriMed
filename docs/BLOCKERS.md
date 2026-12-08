@@ -2,6 +2,12 @@
 
 ## Current verification checkpoint — 2026-12-08
 
+Shared CKS quota enforcement is now implemented in the worker/service wiring and HubCKS IaC.
+The real temporary DynamoDB contention/rollover probe passed; its stack was deleted.
+See cks-quota-verification.json and ADR 030. Production hub quota deployment and
+cross-account service acceptance still require the separate hub account/profile.
+Earlier entries listing a shared limiter as unimplemented are historical.
+
 Historical entries below retain the conditions observed on their recorded dates.
 Hosted CI is now green at run 47999340156, including clean bootstrap/test, security scans,
 schema/RLS and Valkey integration, the patched runtime image, and the complete fifty-patient
