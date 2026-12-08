@@ -5,7 +5,20 @@ from pathlib import Path
 
 import pytest
 from simulator import synthea
-from simulator.synthea import generate, prepare
+from simulator.synthea import failure_category, generate, prepare
+
+
+def test_validation_diagnostics_never_serialize_unknown_error_content() -> None:
+    assert (
+        failure_category(
+            ValueError("Synthetic chart has an unresolved internal reference")
+        )
+        == "UNRESOLVED_REFERENCE"
+    )
+    assert (
+        failure_category(ValueError("unit-private-clinical-marker"))
+        == "GENERATION_UNAVAILABLE"
+    )
 
 
 def test_java_failure_never_exposes_clinical_stderr(
@@ -66,6 +79,8 @@ def test_unresolved_reference_does_not_publish_partial_dataset(tmp_path: Path) -
     with pytest.raises(ValueError):
         prepare(source, destination, 1)
     assert not destination.exists()
+    assert not list(tmp_path.glob("synthea-*.sqlite*"))
+    assert not list(tmp_path.glob("*.partial"))
 
 
 def test_prepare_rewrites_actual_bundle_references(tmp_path: Path) -> None:
@@ -97,3 +112,35 @@ def test_prepare_rewrites_actual_bundle_references(tmp_path: Path) -> None:
     rows = [json.loads(line) for line in destination.read_text().splitlines()]
     observation = next(row for row in rows if row["resourceType"] == "Observation")
     assert observation["subject"]["reference"] == "Patient/unit"
+
+
+@pytest.mark.parametrize(
+    "bound", ["MAX_BUNDLE_BYTES", "MAX_COHORT_BYTES", "MAX_RESOURCE_BYTES"]
+)
+def test_prepare_keeps_size_limits_and_removes_partial_spools(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, bound: str
+) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    (source / "bundle.json").write_text(
+        json.dumps(
+            {
+                "resourceType": "Bundle",
+                "type": "transaction",
+                "entry": [
+                    {
+                        "fullUrl": "urn:uuid:unit",
+                        "resource": {"resourceType": "Patient", "id": "unit"},
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(synthea, bound, 1)
+    destination = tmp_path / "resources.ndjson"
+    with pytest.raises(ValueError):
+        prepare(source, destination, 1)
+    assert not destination.exists()
+    assert not list(tmp_path.glob("synthea-*.sqlite*"))
+    assert not list(tmp_path.glob("*.partial"))

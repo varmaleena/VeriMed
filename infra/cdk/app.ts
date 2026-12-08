@@ -12,6 +12,7 @@ import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Key } from "aws-cdk-lib/aws-kms";
 import { CellLedger } from "./cell-ledger";
 import { HubCKS } from "./hub-cks";
+import { CksQuotaProbe } from "./cks-quotas";
 import { CksCaller } from "./cks-ingress";
 import { readFileSync } from "node:fs";
 import { AgentCoreSpike } from "./agentcore-spike";
@@ -24,6 +25,13 @@ const app = new App();
 const stage: string = app.node.tryGetContext("env") ?? "dev";
 const tenant: string = app.node.tryGetContext("cell") ?? "a";
 const region = process.env.AWS_REGION ?? "us-east-1";
+if (app.node.tryGetContext("cksQuotaProbe") === "true") {
+  if (stage !== "dev" || tenant !== "a" || !process.env.VERIMED_CELL_ACCOUNT)
+    throw new Error("Quota probe requires the configured dev cell a account");
+  new CksQuotaProbe(app, "CksQuotaProbe", {
+    env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
+  });
+}
 if (app.node.tryGetContext("githubDeploy") === "true") {
   const repository = process.env.VERIMED_GITHUB_REPOSITORY;
   const ownerId = process.env.VERIMED_GITHUB_OWNER_ID;

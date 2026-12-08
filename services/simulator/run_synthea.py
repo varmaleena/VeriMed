@@ -4,7 +4,7 @@ import argparse
 from pathlib import Path
 
 from simulator.fhir_loader import inspect
-from simulator.synthea import generate
+from simulator.synthea import failure_category, generate
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,18 +24,8 @@ if __name__ == "__main__":
         )
         print("NDJSON generation completed; submit it through run_fhir_loader.py.")
     except Exception as error:  # noqa: BLE001 -- Keep synthetic identifiers and paths out of application logs.
-        safe_reasons = {
-            "SYNTHEA_OutOfMemoryError",
-            "SYNTHEA_UnsupportedClassVersionError",
-            "SYNTHEA_NoClassDefFoundError",
-            "SYNTHEA_ClassNotFoundException",
-            "SYNTHEA_PROCESS_EXIT",
-        }
         print(
             "Synthea run failed; verify the JAR checksum, Java runtime and new output directory."
         )
-        print(
-            "Failure category: "
-            + (str(error) if str(error) in safe_reasons else type(error).__name__)
-        )
+        print("Failure category: " + failure_category(error))
         raise SystemExit(1) from None

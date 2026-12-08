@@ -25,6 +25,7 @@ from starlette.responses import Response
 from .bridge import RemoteKnowledgeClient
 from .cache import CachedKnowledgeClient, ValkeyStore
 from .client import KnowledgeClient, ReferenceClient
+from .quota import DynamoQuota, configured_quota
 from .runtime import remote_client, secret_store
 from .schemas import (
     ClassesResult,
@@ -151,6 +152,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ) as http:
             store: ValkeyStore | None = None
             remote: RemoteKnowledgeClient | None = None
+            quota: DynamoQuota | None = None
             try:
                 upstream: ReferenceClient
                 if os.environ.get("CKS_REFERENCE_WORKER_ARN"):
@@ -159,7 +161,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 elif os.environ.get("CKS_PRIVATE_MODE") == "true":
                     raise ValueError("Private CKS requires a reference worker")
                 else:
-                    upstream = KnowledgeClient(http)
+                    quota = configured_quota()
+                    upstream = KnowledgeClient(http, quota=quota)
                 if os.environ.get("CKS_CACHE_SECRET_ARN"):
                     store = await secret_store(
                         os.environ["CKS_CACHE_SECRET_ARN"], os.environ["CKS_CACHE_HOST"]
@@ -176,11 +179,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     await store.aclose()
                 if remote is not None:
                     await remote.aclose()
+                if quota is not None:
+                    quota.client.close()
 
     app = FastAPI(
         title="ChartVigil private reference API",
         version="0.1.0",
-        description="HIPAA-aligned design, synthetic data only. Drug-only service requests.",
+        description="HIPAA-aligned design, synthetic data only. Drug-only service requests. Fresh upstream attempts require a shared quota reservation; exhaustion or quota-store failure returns UNVERIFIED with REFERENCE_QUOTA_EXHAUSTED or REFERENCE_QUOTA_UNAVAILABLE.",
         lifespan=lifespan,
         docs_url=None,
         redoc_url=None,

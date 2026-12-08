@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "generation_evidence": "synthea-bounded-generation-50.json",
+  "build_id": "verimed-dev-a-synthea:6e7d78bf-2965-443e-b8cf-8771ecf54eeb",
+  "image_digest": "sha256:563ada5c13f12d55aaad9361bcc1a3acbf2ba901603c2abc9b03187b4b8fc2c4",
+  "source_asset_tag": "source-581a288969e1ea6252b4c3e9a7a0a6bc24dceb8eb6068dd8d64aca0a11a0fcc6",
+  "source_module_sha256": "0827b02f12d979909e1ac105a7020d791ffbc3c32600dc48c6fa3a375a65553a",
+  "ecr_os_scan_high_critical": 0,
+  "jar_sha256": "33b36f37163db67d36fb5ff515027fee666933ddad2a37628708abcec4f8005b",
+  "ci_runs": [
+    "https://github.com/varmaleena/VeriMed/actions/runs/48011131256",
+    "https://github.com/varmaleena/VeriMed/actions/runs/48011123296"
+  ],
+  "historical_security_evidence": "synthea-security-runtime.json",
+  "healthlake_created": false
+}

@@ -1,0 +1,21 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-08T07:26:10.688400+00:00",
+  "patients": 50,
+  "source_raw_bytes": 156959822,
+  "largest_source_bundle_bytes": 47338842,
+  "resource_count": 50464,
+  "ndjson_bytes": 103912959,
+  "ndjson_sha256": "7dfd25157fdc6253c43b1230c5e213e1e4550de588ffe70e0c755b2d45336774",
+  "prepare_inspect_seconds": 18.578,
+  "peak_working_set_bytes": 288960512,
+  "memory_measurement_platform": "Windows",
+  "fargate_memory_budget_bytes": 2147483648,
+  "unresolved_references_rejected": true,
+  "temporary_spool_files_remaining": 0,
+  "source_module_sha256": "0827b02f12d979909e1ac105a7020d791ffbc3c32600dc48c6fa3a375a65553a",
+  "runtime_image_promoted": true,
+  "runtime_promotion_evidence": "synthea-bounded-runtime.json",
+  "matches_previous_transform_with_size_admission_raised": true,
+  "reference_algorithm_commit": "cdd87f8"
+}

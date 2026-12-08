@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-08T07:01:58.312174+00:00",
+  "shared_rxnav_allowed": 8,
+  "shared_rxnav_denied": 32,
+  "next_second_allowed_without_ttl_cleanup": 8,
+  "openfda_minute_allowed": 100,
+  "openfda_minute_denied": 20,
+  "openfda_daily_allowed": 400,
+  "openfda_daily_denied": 50,
+  "real_dynamodb": true,
+  "public_provider_requests": 0,
+  "estimated_cost_usd_upper_bound": 0.01,
+  "temporary_stack_deleted": true
+}

@@ -10,6 +10,7 @@ import pytest
 from cks import bridge
 from cks.bridge import RemoteKnowledgeClient
 from cks.schemas import NormalizationResult
+from cks.telemetry import configure
 
 
 class Lambda:
@@ -23,6 +24,7 @@ class Lambda:
 
 
 def test_bridge_preserves_review_state_and_uses_sync_iam_invocation() -> None:
+    configure()
     stream = io.BytesIO(
         json.dumps(
             {
@@ -149,6 +151,7 @@ def test_worker_accepts_only_validated_query_before_provider(
 def test_trace_context_survives_worker_boundary(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    configure()
     from opentelemetry import trace
 
     captured: dict[str, str] = {}

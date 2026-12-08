@@ -1,5 +1,14 @@
 # Phase 1 hosted Synthea task
 
+December 8 update: the bounded converter image was promoted after both hosted CI runs,
+its ARM build/smoke test and ECR scan passed. A real private task then generated fifty
+patients and 56,559 resources in 100.471 seconds; encrypted S3 version/checksum checks passed.
+See synthea-bounded-runtime.json and synthea-bounded-generation-50.json.
+The converter uses a task-local disk index, admits bundles up to 128 MiB, retains the
+16 MiB resource bound and caps raw/converted cohorts at 512 MiB. See ADR 031.
+Use `verify_hosted.py --output <metadata-path>` to preserve separate evidence per regression;
+this option does not change generation or introduce records into the live FHIR store.
+
 The generator runs as an on-demand ARM64 Fargate task: 1 vCPU, 2 GiB, no public IP,
 no NAT, no inbound listener, read-only root and a writable ephemeral `/work` volume.
 It generates 1–50 patients using the verified Synthea v4 JAR and publishes encrypted,

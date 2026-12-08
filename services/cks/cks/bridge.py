@@ -11,6 +11,7 @@ from opentelemetry.trace.propagation.tracecontext import TraceContextTextMapProp
 from pydantic import Field, ValidationError
 
 from .client import KnowledgeClient
+from .quota import configured_quota
 from .schemas import (
     ClassesResult,
     DrugQuery,
@@ -39,18 +40,26 @@ class RpcRequest(StrictModel):
 async def collect(
     request: RpcRequest,
 ) -> NormalizationResult | ClassesResult | LabelsResult:
-    async with httpx.AsyncClient(
-        timeout=10, follow_redirects=False, limits=httpx.Limits(max_connections=4)
-    ) as http:
-        client = KnowledgeClient(http)
-        if request.operation == "normalize":
-            drug = DrugQuery.model_validate(request.query)
-            return await client.normalize_drug(drug.drug_text)
-        if request.operation == "classes":
-            rxcui = RxCuiQuery.model_validate(request.query)
-            return await client.drug_classes(rxcui.rxcui)
-        label = LabelQuery.model_validate(request.query)
-        return await client.label_sections(label.rxcui, list(label.sections))
+    query = (
+        DrugQuery.model_validate(request.query)
+        if request.operation == "normalize"
+        else RxCuiQuery.model_validate(request.query)
+        if request.operation == "classes"
+        else LabelQuery.model_validate(request.query)
+    )
+    quota = configured_quota()
+    try:
+        async with httpx.AsyncClient(
+            timeout=10, follow_redirects=False, limits=httpx.Limits(max_connections=4)
+        ) as http:
+            client = KnowledgeClient(http, quota=quota)
+            if isinstance(query, DrugQuery):
+                return await client.normalize_drug(query.drug_text)
+            if isinstance(query, RxCuiQuery):
+                return await client.drug_classes(query.rxcui)
+            return await client.label_sections(query.rxcui, list(query.sections))
+    finally:
+        quota.client.close()
 
 
 async def bounded_collect(request: RpcRequest) -> dict[str, object]:
