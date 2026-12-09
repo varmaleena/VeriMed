@@ -9,6 +9,7 @@ other environments. The same-account arrangement does not prove cross-account tr
 Build the Linux bundle with `scripts/Build-CksBundle.ps1`, then run:
 
     ./scripts/Deploy-PrivateCks.ps1 -BundlePath <bundle> -CacheMajorVersion <catalog-verified-major>
+    $env:PYTHONPATH = "services/cks"
     .venv/Scripts/python.exe services/cks/private_integration.py --drug "metformin 500 mg tablet"
 
 The helper guards the account, existing cell tags, actual tenant binding and bundle

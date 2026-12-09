@@ -48,6 +48,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--with-trace", action="store_true")
     parser.add_argument("--browser", action="store_true")
+    parser.add_argument(
+        "--active-fhir",
+        action="store_true",
+        help="Require actual patient rows from an active FHIR window",
+    )
     args = parser.parse_args()
     session = boto3.Session(profile_name="default", region_name="us-east-1")
     cf, cognito = session.client("cloudformation"), session.client("cognito-idp")
@@ -324,12 +329,24 @@ window.__cspViolations.push(event.effectiveDirective);
                 if not report["web_trace_verified"]:
                     raise RuntimeError("Distributed trace did not arrive")
             patients = client.get(origin + "/patients")
-            report["expired_fhir_ui_verified"] = (
-                patients.status_code == 200
-                and "The synthetic-data test window has ended" in patients.text
-            )
-            if not report["expired_fhir_ui_verified"]:
-                raise RuntimeError("Expired FHIR state was not preserved")
+            if args.active_fhir:
+                report["active_fhir_ui_verified"] = (
+                    patients.status_code == 200
+                    and 'class="patient-token"' in patients.text
+                    and 'aria-label="Patient pagination"' in patients.text
+                    and 'aria-label="Next patients"' in patients.text
+                )
+                if not report["active_fhir_ui_verified"]:
+                    raise RuntimeError(
+                        "Live patient rows and pagination were not rendered"
+                    )
+            else:
+                report["expired_fhir_ui_verified"] = (
+                    patients.status_code == 200
+                    and "The synthetic-data test window has ended" in patients.text
+                )
+                if not report["expired_fhir_ui_verified"]:
+                    raise RuntimeError("Expired FHIR state was not preserved")
             stage = "session_integrity"
             for cookie in cookies:
                 value = cookie.value

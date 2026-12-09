@@ -58,6 +58,7 @@ A failed preparation never publishes the final NDJSON path.
 
 Submit/check with explicit deployed configuration and private state:
 
+    $env:PYTHONPATH = "services/simulator"
     .venv/Scripts/python.exe services/simulator/run_fhir_loader.py submit --profile default --source PATH_TO_NDJSON --config PATH_TO_CONFIG --state .phase1-fhir/import-state.json
     .venv/Scripts/python.exe services/simulator/run_fhir_loader.py check --profile default --state .phase1-fhir/import-state.json
 
