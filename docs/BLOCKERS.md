@@ -2,6 +2,13 @@
 
 ## Current verification checkpoint — 2026-12-08
 
+December 9 update: the owner completed Sentry account handoff. The dedicated API project,
+encrypted CDK destination and deployed categorical smoke test now pass exact remote
+receipt/privacy checks, including removal of Sentry-derived geography. Account tokens
+were not deployed. See sentry-api-verification.json and PHASE1_ERROR_REPORTING_TEST.md.
+Browser Sentry reporting remains unfinished; earlier statements that no project/DSN
+exists are historical. Separate AWS hub credentials/funding and PrivateLink remain blocked.
+
 Durable mutation admission is implemented and revision 004 was applied to the dev Aurora
 cluster. Sixteen concurrent real attempts yielded one admission; receipt replay/conflict,
 tenant/actor RLS, unknown outcomes and database-level runtime-reader denial passed.

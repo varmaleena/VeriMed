@@ -1,0 +1,24 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-09T06:54:33.092510+00:00",
+  "target": "capgemini-el/chartvigil-api",
+  "privacy_checks": {
+    "categorical_message_only": true,
+    "no_request_exception_breadcrumb_interfaces": true,
+    "no_user_identifiers_or_geo": true,
+    "no_extra_context": true,
+    "only_opaque_generated_trace_context": true,
+    "no_attachments": true
+  },
+  "source_revision": "a874ee04d38f9faa8bb5599ab76924eb295f6448",
+  "lambda_code_sha256_base64": "z/eH+AAkh+ECUAcFuWjRGHqImTAoy6itZrm25bncFAQ=",
+  "event_id": "d9ec7e6dcf4545ccbe0d499a3a5a0284",
+  "issue_id": "7889213486",
+  "issue_short_id": "CHARTVIGIL-API-1",
+  "issue_title": "TELEMETRY_SELF_TEST",
+  "issue_url": "https://capgemini-el.sentry.io/issues/7889213486/",
+  "runtime": "deployed_api_lambda",
+  "account_tokens_deployed": false,
+  "public_test_route_added": false,
+  "stack_trace_intentionally_excluded": true
+}

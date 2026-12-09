@@ -8,6 +8,7 @@ Permit only validated deployment environment and exact commit SHA as additional 
 CDK owns a retained CMK-encrypted empty destination secret and an exact runtime read grant.
 The authorized setup command copies the active hosted-US DSN from Sentry into that secret.
 Sentry account tokens remain in the vendor CLI's credential store and never enter AWS.
+Server-side IP scrubbing does not remove derived geography; add `$user.geo.**` removal.
 Retry SDK configuration on an error if an initially empty destination was later populated.
 Flush bounded error delivery before Lambda freezes; an SDK event ID is not a receipt.
 Verify the exact emitted event through Sentry's authenticated API and inspect its privacy shape.

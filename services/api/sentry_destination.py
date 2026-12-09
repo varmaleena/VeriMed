@@ -59,6 +59,53 @@ def target(value: str) -> str:
     return value
 
 
+def configure_project_privacy(destination: str) -> None:
+    current = cli_json(["api", f"projects/{destination}/"])
+    policy = (
+        json.loads(current["relayPiiConfig"])
+        if current.get("relayPiiConfig")
+        else {"rules": {}, "applications": {}}
+    )
+    rule = {"type": "anything", "redaction": {"method": "remove"}}
+    existing = policy.setdefault("rules", {}).get("verimed_geo")
+    if existing is not None and existing != rule:
+        raise ValueError("MANAGED_PRIVACY_RULE_CONFLICT")
+    policy["rules"]["verimed_geo"] = rule
+    applied = policy.setdefault("applications", {}).setdefault("$user.geo.**", [])
+    if "verimed_geo" not in applied:
+        applied.append("verimed_geo")
+    settings = cli_json(
+        [
+            "api",
+            f"projects/{destination}/",
+            "-X",
+            "PUT",
+            "--data",
+            json.dumps(
+                {
+                    "dataScrubber": True,
+                    "dataScrubberDefaults": True,
+                    "scrubIPAddresses": True,
+                    "scrapeJavaScript": False,
+                    "relayPiiConfig": json.dumps(policy),
+                }
+            ),
+        ]
+    )
+    if not isinstance(settings, dict) or any(
+        settings.get(name) is not expected
+        for name, expected in {
+            "dataScrubber": True,
+            "dataScrubberDefaults": True,
+            "scrubIPAddresses": True,
+            "scrapeJavaScript": False,
+        }.items()
+    ):
+        raise ValueError("PROJECT_PRIVACY_UNCONFIRMED")
+    if json.loads(settings.get("relayPiiConfig") or "{}") != policy:
+        raise ValueError("PROJECT_PRIVACY_UNCONFIRMED")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", type=target)
@@ -68,6 +115,7 @@ def main() -> int:
         session = boto3.Session(profile_name=args.profile, region_name="us-east-1")
         _, outputs = dev_stack(session)
         arn = outputs["ErrorReportingSecretArn"]
+        configure_project_privacy(args.target)
         active = [
             item
             for item in items(cli_json(["dsn", "list", args.target, "--json"]))

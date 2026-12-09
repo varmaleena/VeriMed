@@ -73,3 +73,7 @@ The browser acceptance probe uses development-only Playwright 1.65.2, verified a
 on November 23. It launches the existing Edge installation in an isolated headless browser context.
 It is not included in production API bundles. Web tracing uses SDK/core 2.12.1 with API 1.9.1,
 selected from verified release metadata and the SDK's compatible peer range.
+
+The operator Sentry CLI installer selected stable 4.7.0 on December 8; it is not bundled
+with the application. PyPI reports sentry-sdk 3.0.2. The existing tested 2.75.0 pin is
+retained for this destination/delivery task; a major privacy migration is separate (ADR 033).

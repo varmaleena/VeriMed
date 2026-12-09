@@ -15,12 +15,31 @@ from sentry_destination import cli_json, dev_stack, target
 def privacy_shape(event: dict[str, Any]) -> dict[str, bool]:
     interfaces = {entry["type"] for entry in event.get("entries", [])}
     user = event.get("user") or {}
+
+    def populated(value: Any) -> bool:
+        if isinstance(value, dict):
+            return any(populated(child) for child in value.values())
+        if isinstance(value, list):
+            return any(populated(child) for child in value)
+        return value is not None and value != ""
+
+    contexts = event.get("contexts") or {}
+    generated = contexts.get("trace") or {}
+    trace_only = not contexts or (
+        set(contexts) == {"trace"}
+        and set(generated) <= {"trace_id", "span_id", "status", "type"}
+        and bool(re.fullmatch(r"[0-9a-f]{32}", generated.get("trace_id", "")))
+        and bool(re.fullmatch(r"[0-9a-f]{16}", generated.get("span_id", "")))
+        and generated.get("status") in {"unknown", "ok", "unset"}
+        and generated.get("type") == "trace"
+    )
     checks = {
         "categorical_message_only": event.get("message") == "TELEMETRY_SELF_TEST",
         "no_request_exception_breadcrumb_interfaces": not interfaces
         & {"request", "exception", "breadcrumbs", "threads"},
-        "no_user_identifiers": not any(user.values()),
+        "no_user_identifiers_or_geo": not populated(user),
         "no_extra_context": not event.get("context"),
+        "only_opaque_generated_trace_context": trace_only,
         "no_attachments": not event.get("attachments"),
     }
     return checks
@@ -45,6 +64,11 @@ def main() -> int:
             FunctionName=outputs["ApiFunctionName"]
         )
         env = settings["Environment"]["Variables"]
+        if any(
+            name in env
+            for name in ("SENTRY_AUTH_TOKEN", "SENTRY_HANDOFF", "SENTRY_DSN")
+        ):
+            raise ValueError("UNEXPECTED_DEPLOYED_CREDENTIAL")
         if (
             settings.get("LastUpdateStatus") != "Successful"
             or env.get("SENTRY_DSN_SECRET_ARN") != outputs["ErrorReportingSecretArn"]
@@ -115,6 +139,7 @@ def main() -> int:
         report.update(
             status="PASS",
             source_revision=release,
+            lambda_code_sha256_base64=settings["CodeSha256"],
             event_id=event_id,
             issue_id=issue_id,
             issue_short_id=issue["shortId"],
