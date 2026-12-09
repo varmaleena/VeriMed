@@ -6,8 +6,8 @@ A phase is not marked complete merely because its code exists; deployment and ac
 
 | Phase | Current state                                                                                                      | Remaining acceptance work                                                         |
 | ----- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark  | Separate management/hub account setup remains an external topology prerequisite   |
-| 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, tracing, durable mutation admission, CKS IaC | Hub account/live PrivateLink/cache, reference mirror, Sentry and final acceptance |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark  | Original account topology superseded for dev by ADR 034; production gates remain   |
+| 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, tracing, durable mutation admission, CKS IaC | Live PrivateLink/cache acceptance, reference mirror, browser Sentry and final acceptance |
 | 2     | Not started                                                                                                        | Real ingestion, simulator, transcript/draft storage and read-only workspace       |
 | 3     | Not started                                                                                                        | AgentCore audit graph, grounding/numeric checks and streamed findings             |
 | 4     | Not started                                                                                                        | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts             |
@@ -15,10 +15,12 @@ A phase is not marked complete merely because its code exists; deployment and ac
 | 6     | Not started                                                                                                        | Measured evaluation, load/chaos/security/accessibility and runbooks               |
 | 7     | Not started                                                                                                        | UI polish, HLD, demo/submission package and final owner testing                   |
 
-Account topology remains separate management/hub/cell accounts. Only the standalone dev-cell profile
-exists. On December 8 the owner explicitly authorized management and hub Gmail aliases, recorded in
-BLOCKERS.md. Account creation and organization membership remain unchanged pending a credit-safe
-funding path and owner signup verification. Do not repurpose the tenant cell as the management account.
+December 9 owner direction: complete development using the existing AWS account.
+No new account signup, organization creation or billing-membership changes are planned.
+ADR 034 permits separate dev stacks/VPCs/roles in this account with explicit deployment
+configuration. Production retains account separation; same-account checks cannot prove
+cross-account isolation or satisfy two-account video requirements. Earlier account
+blockers below are historical and no longer block this development topology.
 
 On November 20, the private ARM64 Synthea task passed actual 1- and 50-patient executions.
 The latter generated 65,666 resources in 105.22 seconds; encrypted, versioned output checks passed.
@@ -87,3 +89,9 @@ the deployed application produced a remotely verified categorical receipt. SDK p
 checks and server-side geography removal passed. See sentry-api-verification.json and
 ADR 033. Browser reporting and separate hub/PrivateLink acceptance are still unfinished;
 this closes the API remote-delivery gate, not Phase 1 or the whole project.
+
+December 9 private CKS deployment: the first cell access stack failed because explicitly
+supplied Lambda roles lacked VPC ENI permissions. ADR 035 records the fix and safe cleanup
+of its empty retained resources. All 249 Python tests and 25 infrastructure tests pass;
+the role fix is undergoing CI and a fresh dev deployment. Live PrivateLink acceptance
+is pending; do not report it as passed before the metadata report exists.
