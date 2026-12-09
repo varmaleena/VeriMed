@@ -1,7 +1,7 @@
 # ADR 037: Categorical browser errors through an authenticated tunnel
 
 Date: 2026-12-09
-Status: Implementation; deployed receipt/privacy acceptance required before completion.
+Status: Accepted; actual browser receipt/privacy/forwarding trace verified December 9.
 
 Use the Next.js Sentry SDK only for manually classified browser/render failures.
 Pin registry-verified 11.22.0, eligible under the existing seven-day package-age rule.

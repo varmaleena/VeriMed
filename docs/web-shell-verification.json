@@ -1,0 +1,12 @@
+{
+  "status": "PASS",
+  "checks": [
+    "360px_navigation_without_page_overflow",
+    "768px_navigation_without_page_overflow",
+    "1440px_navigation_without_page_overflow",
+    "appearance_server_action_and_reload_persistence",
+    "keyboard_skip_to_main_content",
+    "missing_route_404_and_recovery_link"
+  ],
+  "clinical_page_content_recorded": false
+}

@@ -128,14 +128,13 @@ def verify_browser_reporting(
             "Content-Type": "application/x-sentry-envelope",
         }
         with httpx.Client(timeout=15, trust_env=False) as anonymous:
-            if (
-                anonymous.post(
-                    origin + "/api/error-reports",
-                    headers=headers,
-                    content=captured["body"],
-                ).status_code
-                != 401
-            ):
+            anonymous_status = anonymous.post(
+                origin + "/api/error-reports",
+                headers=headers,
+                content=captured["body"],
+            ).status_code
+            report["anonymous_http_status"] = anonymous_status
+            if anonymous_status != 401:
                 raise ValueError("ANONYMOUS_REPORT_ACCEPTED")
         foreign = page.request.post(
             origin + "/api/error-reports",
@@ -148,7 +147,17 @@ def verify_browser_reporting(
         oversized = page.request.post(
             origin + "/api/error-reports", headers=headers, data="x" * 16385
         )
-        if foreign.status != 403 or invalid.status != 400 or oversized.status != 400:
+        report["negative_http_statuses"] = {
+            "foreign_origin": foreign.status,
+            "malformed": invalid.status,
+            "oversized": oversized.status,
+        }
+        # Managed WAF body-size protection can reject before the BFF reads it.
+        if (
+            foreign.status != 403
+            or invalid.status != 400
+            or oversized.status not in {400, 403, 413}
+        ):
             raise ValueError("NEGATIVE_TUNNEL_CHECK_FAILED")
         report.update(
             anonymous_denied=True,

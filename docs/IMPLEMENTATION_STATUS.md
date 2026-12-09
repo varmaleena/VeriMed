@@ -4,16 +4,16 @@ The owner requested ordered implementation of all phases on November 19, with ow
 until the end. Automated verification continues for every slice. The December 9 direction brings UI polish and route/flow QA into each implementation slice.
 A phase is not marked complete merely because its code exists; deployment and acceptance gaps stay explicit.
 
-| Phase | Current state                                                                                                      | Remaining acceptance work                                                        |
-| ----- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark  | Original account topology superseded for dev by ADR 034; production gates remain |
-| 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, tracing, durable mutation admission, CKS IaC | Reference mirror, browser Sentry and final acceptance                            |
-| 2     | Not started                                                                                                        | Real ingestion, simulator, transcript/draft storage and read-only workspace      |
-| 3     | Not started                                                                                                        | AgentCore audit graph, grounding/numeric checks and streamed findings            |
-| 4     | Not started                                                                                                        | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts            |
-| 5     | Not started                                                                                                        | MSP provisioning/fleet/metering and second cell                                  |
-| 6     | Not started                                                                                                        | Measured evaluation, load/chaos/security/accessibility and runbooks              |
-| 7     | Not started                                                                                                        | UI polish, HLD, demo/submission package and final owner testing                  |
+| Phase | Current state                                                                                                     | Remaining acceptance work                                                        |
+| ----- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark | Original account topology superseded for dev by ADR 034; production gates remain |
+| 1     | Dev acceptance passed with documented exceptions; phase1-verification.json                                        | Production topology/runtime gates; durable mirror scheduled in Phase 4           |
+| 2     | Not started                                                                                                       | Real ingestion, simulator, transcript/draft storage and read-only workspace      |
+| 3     | Not started                                                                                                       | AgentCore audit graph, grounding/numeric checks and streamed findings            |
+| 4     | Not started                                                                                                       | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts            |
+| 5     | Not started                                                                                                       | MSP provisioning/fleet/metering and second cell                                  |
+| 6     | Not started                                                                                                       | Measured evaluation, load/chaos/security/accessibility and runbooks              |
+| 7     | Not started                                                                                                       | UI polish, HLD, demo/submission package and final owner testing                  |
 
 December 9 owner direction: complete development using the existing AWS account.
 No new account signup, organization creation or billing-membership changes are planned.
@@ -114,3 +114,15 @@ IaC-owned destination. A deployed browser receipt and hosted CI are still requir
 Patients/Worklist recovery now refreshes server data; narrow screens use horizontal
 navigation and pagination controls have 44px touch targets. These UI changes have
 not yet passed deployed responsive/accessibility checks.
+
+December 9 final dev-platform checkpoint: both complete CI runs 48367908733 and
+48367886607 passed for deployed web revision 603a4a5. The full browser regression
+passed with live FHIR pagination, three viewport widths, theme/density persistence,
+keyboard skip navigation, branded 404 recovery, sign-out and session/CSRF denials,
+zero CSP violations and web/API/database tracing. The exact browser Sentry event
+and forwarding span passed privacy/negative checks; no temporary identity remains.
+See phase1-verification.json for evidence and the explicit development exceptions.
+This accepts the development platform baseline; it does not certify production
+account separation, complete later clinical workflows or claim HIPAA compliance.
+Phase 2 is next: automated encounter generation and real ingestion, followed by
+its deployed acceptance before advancing to audit and sign-off.

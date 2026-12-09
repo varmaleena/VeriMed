@@ -172,3 +172,14 @@ not an unsafe-action determination. After the reported 8 PM reset time passed, t
 same escalated approval mechanism accepted a retry and the frozen install passed.
 Publishing/deployment still require successful approval for each applicable action.
 No alternate permission path was used to bypass the rejected attempt.
+
+## December 9 development baseline accepted
+
+The missing Sentry destination, hosted browser delivery, CKS private deployment and
+active FHIR cohort blockers above are resolved for the existing-account dev scope.
+See phase1-verification.json for actual evidence and exceptions. No new account or
+billing-membership change was made. Durable reference mirroring is scheduled with
+the Phase 4 label corpus under ADR 038. Production account separation, production
+runtime/rotation and notification delivery remain unverified; these do not turn the
+development checkpoint into a production-readiness claim. Phase 2 ingestion and
+later clinical workflows remain implementation work, not missing credentials.

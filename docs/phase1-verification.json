@@ -1,0 +1,38 @@
+{
+  "status": "DEV_ACCEPTANCE_PASS_WITH_DOCUMENTED_EXCEPTIONS",
+  "verified_at": "2026-12-09T18:06:21.317903+00:00",
+  "web_revision": "603a4a57b77e3b372e615462ac1ea829f5a6ff0a",
+  "ci_runs": [48367908733, 48367886607],
+  "checks": {
+    "real_oauth_pkce_login": true,
+    "forced_rls_negative_scope_checks": true,
+    "real_kms_durable_chain_and_tamper_detection": true,
+    "private_cks_normalization_and_cache": true,
+    "live_synthea_fhir_patients": 50,
+    "web_api_database_trace": true,
+    "scrubbed_api_and_browser_sentry_receipts": true,
+    "responsive_navigation_preferences_keyboard_404": true,
+    "signout_session_csrf_negatives": true
+  },
+  "exceptions": [
+    "ADR 007: password-only synthetic dev/demo; production TOTP remains required",
+    "ADRs 008/025: cost-controlled Lambda/Data API development runtime; production ECS topology is not certified",
+    "ADR 014: ambiguous normalized concepts require review instead of automatic selection",
+    "ADR 034: existing-account dev hub/cell; no cross-account isolation claim",
+    "ADR 038: durable public-reference mirror scheduled with Phase 4 label corpus"
+  ],
+  "evidence": [
+    "web-verification.json",
+    "web-shell-verification.json",
+    "platform-schema-verification.json",
+    "ledger-storage-verification.json",
+    "ledger-anchor-verification.json",
+    "cks-private-verification.json",
+    "synthea-current-window-verification.json",
+    "fhir-current-window-import-verification.json",
+    "sentry-api-verification.json",
+    "sentry-browser-verification.json"
+  ],
+  "full_project_complete": false,
+  "production_ready": false
+}

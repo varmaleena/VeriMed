@@ -49,7 +49,7 @@ so source maps are not applicable to these categorical Python events. This does 
 claim readable exception stacks. CloudWatch remains the distributed trace/log system.
 Only dev is deployed; production promotion still requires the remaining phase gates.
 
-Remote browser error reporting remains outstanding. Hosted web/API/authorization/database tracing
+Remote browser delivery now passes: see sentry-browser-verification.json and PHASE1_BROWSER_ERROR_TEST.md. Hosted web/API/authorization/database tracing
 passed on December 8; web-verification.json records the trace and privacy checks.
 
 One retained secret adds approximately $0.40/month plus request charges, using the

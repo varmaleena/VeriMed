@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "target": "capgemini-el/chartvigil-web",
+  "verified_at": "2026-12-09T18:04:33.863065+00:00",
+  "current_stage": "operational_trace",
+  "client_packet_scrubbed": true,
+  "identifiers_regenerated": true,
+  "source_revision": "603a4a57b77e3b372e615462ac1ea829f5a6ff0a",
+  "anonymous_http_status": 401,
+  "negative_http_statuses": {
+    "foreign_origin": 403,
+    "malformed": 400,
+    "oversized": 403
+  },
+  "anonymous_denied": true,
+  "foreign_origin_denied": true,
+  "malformed_and_oversized_rejected": true,
+  "privacy_checks": {
+    "categorical_message_only": true,
+    "no_request_exception_breadcrumb_interfaces": true,
+    "no_user_identifiers_or_geo": true,
+    "no_extra_context": true,
+    "only_opaque_generated_trace_context": true,
+    "no_attachments": true
+  },
+  "event_id": "6a94733871ff4b9097fef74ec673de96",
+  "issue_url": "https://capgemini-el.sentry.io/issues/7891161019/",
+  "issue_short_id": "CHARTVIGIL-WEB-1",
+  "forwarding_trace_verified": true,
+  "account_tokens_deployed": false,
+  "public_test_route_added": false,
+  "stack_trace_intentionally_excluded": true
+}
