@@ -48,7 +48,8 @@ def test_unsigned_diagnostic_preserves_real_denial_without_response_body(
 
     class Http:
         def __init__(self, **kwargs: Any) -> None:
-            pass
+            assert kwargs["follow_redirects"] is False
+            assert kwargs["trust_env"] is False
 
         def __enter__(self) -> Self:
             return self

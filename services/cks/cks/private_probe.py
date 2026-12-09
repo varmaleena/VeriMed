@@ -57,7 +57,11 @@ def invoke(request: ProbeRequest) -> dict[str, object]:
     )
     query = query_type.model_validate(request.query)
     body = query.model_dump_json().encode()
-    url = f"https://{host}/{stage}/{request.operation}"
+    # Build separate URL components after the deployment-host allowlist check;
+    # never interpolate an authority into a manually constructed URL.
+    url = str(
+        httpx.URL(scheme="https", host=host, path=f"/{stage}/{request.operation}")
+    )
     headers = {"Content-Type": "application/json", "x-apigw-api-id": api}
     if request.mode == "SIGNED":
         credentials = boto3.Session().get_credentials()
@@ -68,7 +72,7 @@ def invoke(request: ProbeRequest) -> dict[str, object]:
             signed
         )
         headers = dict(signed.headers.items())
-    with httpx.Client(timeout=25, follow_redirects=False) as client:
+    with httpx.Client(timeout=25, follow_redirects=False, trust_env=False) as client:
         response = client.post(url, content=body, headers=headers)
     if response.status_code != 200:
         return {
@@ -96,7 +100,7 @@ def invoke(request: ProbeRequest) -> dict[str, object]:
 
 def handler(event: dict[str, object], context: Any) -> dict[str, object]:
     structlog.configure(processors=[structlog.processors.JSONRenderer()])
-    for name in ("httpx", "httpcore"):
+    for name in ("httpx", "httpcore", "botocore", "boto3"):
         logging.getLogger(name).setLevel(logging.WARNING)
     configure()
     try:
