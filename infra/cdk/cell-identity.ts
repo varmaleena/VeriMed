@@ -4,6 +4,7 @@ import {
   Names,
   Stack,
   StackProps,
+  Tags,
   Validations,
 } from "aws-cdk-lib";
 import {
@@ -17,6 +18,8 @@ import {
 import { Construct } from "constructs";
 
 interface CellIdentityProps extends StackProps {
+  stage: string;
+  tenant: string;
   demoWithoutMfa?: boolean;
   hostedOrigin?: string;
 }
@@ -24,6 +27,9 @@ interface CellIdentityProps extends StackProps {
 export class CellIdentity extends Stack {
   constructor(scope: Construct, id: string, props: CellIdentityProps) {
     super(scope, id, props);
+    Tags.of(this).add("Project", "verimed");
+    Tags.of(this).add("Tenant", props.tenant);
+    Tags.of(this).add("Env", props.stage);
     if (props.hostedOrigin) {
       const origin = new URL(props.hostedOrigin);
       if (

@@ -434,9 +434,10 @@ for (const StackType of [HubFoundation, CellFoundation]) {
 
 test("CellIdentity requires TOTP and permits only the authorization code flow", () => {
   const template = Template.fromStack(
-    new CellIdentity(new App(), "Identity", {}),
+    new CellIdentity(new App(), "Identity", { stage: "dev", tenant: "a" }),
   );
   template.hasResourceProperties("AWS::Cognito::UserPool", {
+    UserPoolTags: { Project: "verimed", Tenant: "a", Env: "dev" },
     MfaConfiguration: "ON",
     EnabledMfas: ["SOFTWARE_TOKEN_MFA"],
     AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
@@ -451,7 +452,11 @@ test("CellIdentity requires TOTP and permits only the authorization code flow", 
 
 test("CellIdentity disables MFA only for the explicit demo configuration", () => {
   const template = Template.fromStack(
-    new CellIdentity(new App(), "DemoIdentity", { demoWithoutMfa: true }),
+    new CellIdentity(new App(), "DemoIdentity", {
+      stage: "dev",
+      tenant: "a",
+      demoWithoutMfa: true,
+    }),
   );
   template.hasResourceProperties("AWS::Cognito::UserPool", {
     MfaConfiguration: "OFF",

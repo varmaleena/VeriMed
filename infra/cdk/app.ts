@@ -212,6 +212,8 @@ if (app.node.tryGetContext("cellWorklist") === "true") {
 }
 if (app.node.tryGetContext("cellIdentity") === "true") {
   new CellIdentity(app, "CellIdentity", {
+    stage,
+    tenant,
     hostedOrigin: process.env.VERIMED_WEB_ORIGIN,
     demoWithoutMfa: app.node.tryGetContext("demoWithoutMfa") === "true",
     env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
