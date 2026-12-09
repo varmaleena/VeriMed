@@ -7,6 +7,85 @@ import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
 import { CksIngress } from "./cks-ingress";
 import { HubCKS } from "./hub-cks";
 import { CellCksAccess } from "./cell-cks-access";
+import { CellIngestionAssets } from "./cell-ingestion-assets";
+
+test("Ingestion evidence is encrypted, versioned, immutable on upload and tenant-job scoped", () => {
+  const app = new App();
+  const props = {
+    stage: "dev",
+    tenant: "a",
+    tenantId: "00000000-0000-0000-0000-000000000001",
+    keyArn:
+      "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000001",
+    env: { account: "111111111111", region: "us-east-1" },
+  };
+  const stack = new CellIngestionAssets(app, "IngestionEvidence", props);
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties("AWS::S3::Bucket", {
+    VersioningConfiguration: { Status: "Enabled" },
+    BucketEncryption: {
+      ServerSideEncryptionConfiguration: Match.arrayWith([
+        Match.objectLike({
+          ServerSideEncryptionByDefault: {
+            SSEAlgorithm: "aws:kms",
+            KMSMasterKeyID: props.keyArn,
+          },
+        }),
+      ]),
+    },
+    LoggingConfiguration: Match.anyValue(),
+  });
+  template.hasResourceProperties("AWS::S3::BucketPolicy", {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Effect: "Deny",
+          Action: "s3:PutObject",
+          Condition: {
+            Null: { "s3:if-none-match": "true" },
+            Bool: { "s3:ObjectCreationOperation": "true" },
+          },
+        }),
+      ]),
+    },
+  });
+  template.hasResourceProperties("AWS::IAM::Role", {
+    AssumeRolePolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Principal: { Service: "transcribe.amazonaws.com" },
+          Condition: {
+            StringEquals: { "aws:SourceAccount": "111111111111" },
+            ArnLike: {
+              "aws:SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    { Ref: "AWS::Partition" },
+                    ":transcribe:us-east-1:111111111111:medical-scribe-job/vm-00000000000000000000000000000001-*",
+                  ],
+                ],
+              },
+            },
+          },
+        }),
+      ]),
+    },
+  });
+  template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  template.resourceCountIs("AWS::Lambda::Function", 0);
+  template.resourceCountIs("AWS::KMS::Key", 0);
+  app.synth();
+  throws(
+    () =>
+      new CellIngestionAssets(new App(), "WrongKey", {
+        ...props,
+        keyArn: props.keyArn.replace("111111111111", "222222222222"),
+      }),
+  );
+});
 
 test("Same-account hub hosting requires the explicit development exception", () => {
   verifyHubTopology("dev", "111111111111", "111111111111", true);

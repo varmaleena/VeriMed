@@ -1,0 +1,231 @@
+{
+  "$defs": {
+    "Alternative": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence"
+        }
+      },
+      "required": ["text", "confidence"],
+      "title": "Alternative",
+      "type": "object"
+    },
+    "DraftEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "char_start": {
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "char_end": {
+          "title": "Char End",
+          "type": "integer"
+        },
+        "source_segment_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Segment Ids",
+          "type": "array"
+        },
+        "references_resolved": {
+          "title": "References Resolved",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "char_start",
+        "char_end",
+        "source_segment_ids",
+        "references_resolved"
+      ],
+      "title": "DraftEvidence",
+      "type": "object"
+    },
+    "DraftSection": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "char_start": {
+          "title": "Char Start",
+          "type": "integer"
+        },
+        "char_end": {
+          "title": "Char End",
+          "type": "integer"
+        }
+      },
+      "required": ["name", "char_start", "char_end"],
+      "title": "DraftSection",
+      "type": "object"
+    },
+    "Turn": {
+      "additionalProperties": false,
+      "properties": {
+        "source_id": {
+          "title": "Source Id",
+          "type": "string"
+        },
+        "speaker_role": {
+          "enum": ["CLINICIAN", "PATIENT", "OTHER", "UNKNOWN"],
+          "title": "Speaker Role",
+          "type": "string"
+        },
+        "start_ms": {
+          "minimum": 0,
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "end_ms": {
+          "exclusiveMinimum": 0,
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": ["source_id", "speaker_role", "start_ms", "end_ms", "text"],
+      "title": "Turn",
+      "type": "object"
+    },
+    "Word": {
+      "additionalProperties": false,
+      "properties": {
+        "source_turn_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Turn Id"
+        },
+        "start_ms": {
+          "title": "Start Ms",
+          "type": "integer"
+        },
+        "end_ms": {
+          "title": "End Ms",
+          "type": "integer"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Confidence"
+        },
+        "alternatives": {
+          "items": {
+            "$ref": "#/$defs/Alternative"
+          },
+          "title": "Alternatives",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_turn_id",
+        "start_ms",
+        "end_ms",
+        "text",
+        "confidence",
+        "alternatives"
+      ],
+      "title": "Word",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "engine": {
+      "const": "healthscribe",
+      "default": "healthscribe",
+      "title": "Engine",
+      "type": "string"
+    },
+    "turns": {
+      "items": {
+        "$ref": "#/$defs/Turn"
+      },
+      "title": "Turns",
+      "type": "array"
+    },
+    "words": {
+      "items": {
+        "$ref": "#/$defs/Word"
+      },
+      "title": "Words",
+      "type": "array"
+    },
+    "note_text": {
+      "title": "Note Text",
+      "type": "string"
+    },
+    "note_sha256": {
+      "title": "Note Sha256",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/DraftSection"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/DraftEvidence"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "offset_unit": {
+      "const": "unicode_codepoint",
+      "default": "unicode_codepoint",
+      "title": "Offset Unit",
+      "type": "string"
+    }
+  },
+  "required": [
+    "turns",
+    "words",
+    "note_text",
+    "note_sha256",
+    "sections",
+    "evidence"
+  ],
+  "title": "NormalizedScribe",
+  "type": "object"
+}

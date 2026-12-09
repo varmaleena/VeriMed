@@ -8,6 +8,7 @@ import { CellSynthea } from "./cell-synthea";
 import { CellObservability } from "./cell-observability";
 import { CellWeb, CellWebAssets } from "./cell-web";
 import { CellWebErrorReporting } from "./cell-web-error-reporting";
+import { CellIngestionAssets } from "./cell-ingestion-assets";
 import { GitHubDeploy } from "./github-deploy";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Key } from "aws-cdk-lib/aws-kms";
@@ -28,6 +29,19 @@ const app = new App();
 const stage: string = app.node.tryGetContext("env") ?? "dev";
 const tenant: string = app.node.tryGetContext("cell") ?? "a";
 const region = process.env.AWS_REGION ?? "us-east-1";
+if (app.node.tryGetContext("cellIngestionAssets") === "true") {
+  const keyArn = process.env.VERIMED_INGEST_KEY_ARN;
+  const tenantId = process.env.VERIMED_TENANT_ID;
+  if (!keyArn || !tenantId)
+    throw new Error("Existing cell data key and tenant UUID are required");
+  new CellIngestionAssets(app, "CellIngestionAssets", {
+    stage,
+    tenant,
+    tenantId,
+    keyArn,
+    env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
+  });
+}
 if (app.node.tryGetContext("cellWebErrorReporting") === "true") {
   const keyArn = process.env.VERIMED_WEB_KEY_ARN;
   if (!keyArn)

@@ -1,0 +1,54 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "job_name": {
+      "title": "Job Name",
+      "type": "string"
+    },
+    "state": {
+      "enum": ["QUEUED", "IN_PROGRESS", "COMPLETED", "FAILED"],
+      "title": "State",
+      "type": "string"
+    },
+    "reason": {
+      "anyOf": [
+        {
+          "const": "SCRIBE_JOB_FAILED",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Reason"
+    },
+    "transcript_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Transcript Key"
+    },
+    "clinical_document_key": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Clinical Document Key"
+    }
+  },
+  "required": ["job_name", "state"],
+  "title": "JobSnapshot",
+  "type": "object"
+}

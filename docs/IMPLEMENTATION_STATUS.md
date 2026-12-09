@@ -4,16 +4,16 @@ The owner requested ordered implementation of all phases on November 19, with ow
 until the end. Automated verification continues for every slice. The December 9 direction brings UI polish and route/flow QA into each implementation slice.
 A phase is not marked complete merely because its code exists; deployment and acceptance gaps stay explicit.
 
-| Phase | Current state                                                                                                     | Remaining acceptance work                                                        |
-| ----- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark | Original account topology superseded for dev by ADR 034; production gates remain |
-| 1     | Dev acceptance passed with documented exceptions; phase1-verification.json                                        | Production topology/runtime gates; durable mirror scheduled in Phase 4           |
-| 2     | Not started                                                                                                       | Real ingestion, simulator, transcript/draft storage and read-only workspace      |
-| 3     | Not started                                                                                                       | AgentCore audit graph, grounding/numeric checks and streamed findings            |
-| 4     | Not started                                                                                                       | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts            |
-| 5     | Not started                                                                                                       | MSP provisioning/fleet/metering and second cell                                  |
-| 6     | Not started                                                                                                       | Measured evaluation, load/chaos/security/accessibility and runbooks              |
-| 7     | Not started                                                                                                       | UI polish, HLD, demo/submission package and final owner testing                  |
+| Phase | Current state                                                                                                           | Remaining acceptance work                                                        |
+| ----- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark       | Original account topology superseded for dev by ADR 034; production gates remain |
+| 1     | Dev acceptance passed with documented exceptions; phase1-verification.json                                              | Production topology/runtime gates; durable mirror scheduled in Phase 4           |
+| 2     | In progress: tenant-bound HealthScribe adapter, canonical normalization, pinned reads, deployed encrypted source assets | Generator, durable ingestion/API/UI and real ten-encounter acceptance            |
+| 3     | Not started                                                                                                             | AgentCore audit graph, grounding/numeric checks and streamed findings            |
+| 4     | Not started                                                                                                             | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts            |
+| 5     | Not started                                                                                                             | MSP provisioning/fleet/metering and second cell                                  |
+| 6     | Not started                                                                                                             | Measured evaluation, load/chaos/security/accessibility and runbooks              |
+| 7     | Not started                                                                                                             | UI polish, HLD, demo/submission package and final owner testing                  |
 
 December 9 owner direction: complete development using the existing AWS account.
 No new account signup, organization creation or billing-membership changes are planned.

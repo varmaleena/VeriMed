@@ -4,7 +4,7 @@
   "name": "@verimed/api-client",
   "types": "./schema.d.ts",
   "scripts": {
-    "generate": "openapi-typescript openapi.json -o schema.d.ts && openapi-typescript cks.openapi.json -o cks-api.d.ts && prettier --write openapi.json schema.d.ts ledger-anchor-job.schema.json mutation.schema.json cks.schema.json cks.openapi.json cks-api.d.ts cks-reference-request.schema.json cks-private-probe.schema.json fhir-import-job.schema.json synthea-generation-job.schema.json"
+    "generate": "openapi-typescript openapi.json -o schema.d.ts && openapi-typescript cks.openapi.json -o cks-api.d.ts && prettier --write openapi.json schema.d.ts ledger-anchor-job.schema.json mutation.schema.json cks.schema.json cks.openapi.json cks-api.d.ts cks-reference-request.schema.json cks-private-probe.schema.json fhir-import-job.schema.json synthea-generation-job.schema.json scribe-normalization.schema.json scribe-job.schema.json scribe-job-state.schema.json"
   },
   "devDependencies": {
     "openapi-typescript": "7.13.0"

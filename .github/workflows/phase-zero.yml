@@ -30,10 +30,11 @@ jobs:
       - run: uv run --all-packages python services/api/export_openapi.py
       - run: uv run --all-packages python services/api/export_ledger_schema.py
       - run: uv run --all-packages python services/api/export_mutation_schema.py
+      - run: uv run --all-packages python services/api/export_scribe_schema.py
       - run: uv run --all-packages python services/cks/export_schema.py
       - run: uv run --all-packages python services/simulator/export_schema.py
       - run: pnpm --filter @verimed/api-client generate
-      - run: git diff --exit-code -- packages/api-client/openapi.json packages/api-client/schema.d.ts packages/api-client/ledger-anchor-job.schema.json packages/api-client/mutation.schema.json packages/api-client/cks.schema.json packages/api-client/cks.openapi.json packages/api-client/cks-api.d.ts packages/api-client/cks-reference-request.schema.json packages/api-client/cks-private-probe.schema.json packages/api-client/fhir-import-job.schema.json packages/api-client/synthea-generation-job.schema.json
+      - run: git diff --exit-code -- packages/api-client/openapi.json packages/api-client/schema.d.ts packages/api-client/ledger-anchor-job.schema.json packages/api-client/mutation.schema.json packages/api-client/cks.schema.json packages/api-client/cks.openapi.json packages/api-client/cks-api.d.ts packages/api-client/cks-reference-request.schema.json packages/api-client/cks-private-probe.schema.json packages/api-client/fhir-import-job.schema.json packages/api-client/synthea-generation-job.schema.json packages/api-client/scribe-normalization.schema.json packages/api-client/scribe-job.schema.json packages/api-client/scribe-job-state.schema.json
       - run: make test
       - run: make synth
       - run: pnpm --filter @verimed/cdk exec cdk synth CellCksAccess -c cellCksAccess=true --output cdk.out/ci-cks-access
@@ -58,6 +59,12 @@ jobs:
       - run: pnpm --filter @verimed/cdk exec cdk synth CellWebErrorReporting -c cellWebErrorReporting=true --output cdk.out/ci-web-error-reporting
         env:
           VERIMED_WEB_KEY_ARN: arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000001
+      - run: pnpm --filter @verimed/cdk exec cdk synth CellIngestionAssets -c cellIngestionAssets=true --output cdk.out/ci-ingestion-assets
+        env:
+          VERIMED_CELL_ACCOUNT: "123456789012"
+          AWS_REGION: us-east-1
+          VERIMED_TENANT_ID: fe54cd8b-3dac-43d3-9a30-1f588cb60d35
+          VERIMED_INGEST_KEY_ARN: arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000001
       - run: pnpm --filter @verimed/cdk exec cdk synth CellFhirDemo -c cellFhirDemo=true --output cdk.out/ci-fhir
         env:
           VERIMED_FHIR_EXPIRES_AT: "2099-01-01T00:00:00Z"

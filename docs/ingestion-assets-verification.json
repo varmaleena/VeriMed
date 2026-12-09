@@ -1,0 +1,10 @@
+{
+  "status": "CONFIGURATION_PASS_LIVE_JOB_PENDING",
+  "verified_at": "2026-12-09T18:41:57.245928+00:00",
+  "encrypted_versioned_private_evidence": true,
+  "conditional_input_creation_enforced": true,
+  "account_region_tenant_job_trust": true,
+  "added_compute_resources": 0,
+  "live_scribe_job_verified": false,
+  "clinical_records_created": false
+}
