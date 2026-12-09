@@ -10,6 +10,7 @@ from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+from botocore.config import Config  # type: ignore[import-untyped]
 from sentry_destination import cli_json, target
 from sentry_probe import privacy_shape
 from trace_probe import inspect_span_names
@@ -30,9 +31,22 @@ def verify_browser_reporting(
     started = int(time.time() * 1000) - 1000
     stage = "browser_packet"
 
-    def inspect_tunnel(route: Any) -> None:
+    def checkpoint(value: str) -> None:
+        report["current_stage"] = value
+        Path(".phase1-api/browser-report-progress.json").write_text(
+            json.dumps(report, indent=2) + "\n", encoding="utf-8"
+        )
+
+    checkpoint(stage)
+
+    def inspect_tunnel(request: Any) -> None:
+        if (
+            urlsplit(request.url).path != "/api/error-reports"
+            or request.method != "POST"
+        ):
+            return
         try:
-            body = route.request.post_data or ""
+            body = request.post_data or ""
             lines = body.rstrip("\n").split("\n")
             if (
                 len(lines) != 3
@@ -65,15 +79,13 @@ def verify_browser_reporting(
                 release=payload["release"],
                 body=body,
             )
-            route.continue_(
-                headers={**route.request.headers, "traceparent": traceparent}
-            )
         except Exception:  # noqa: BLE001 -- never echo browser packets or cookie-bearing request headers.
             captured["invalid"] = True
-            route.abort()
 
     try:
-        page.route("**/api/error-reports", inspect_tunnel)
+        # Observe actual traffic; routing overrides can stall keepalive SDK requests.
+        page.on("request", inspect_tunnel)
+        page.set_extra_http_headers({"traceparent": traceparent})
         with page.expect_response(
             lambda response: (
                 urlsplit(response.url).path == "/api/error-reports"
@@ -81,18 +93,23 @@ def verify_browser_reporting(
             ),
             timeout=25000,
         ) as pending:
+            checkpoint("browser_trigger")
             page.evaluate(
                 "setTimeout(() => { throw new Error('unit-private-marker'); }, 0)"
             )
+            checkpoint("browser_trigger_returned")
         response = pending.value
+        checkpoint("browser_response")
         if (
             response.status != 202
             or captured.get("invalid")
             or not captured.get("privacy")
         ):
             raise ValueError("BROWSER_ERROR_NOT_DELIVERED")
-        value = response.json()
-        event_id = value.get("eventId", "")
+        # The SDK consumes response headers only; avoid waiting on its unused
+        # keepalive response body in browser automation.
+        event_id = response.headers.get("x-error-report-id", "")
+        checkpoint("browser_receipt_header")
         if (
             not re.fullmatch(r"[0-9a-f]{32}", event_id)
             or event_id == captured["client_event_id"]
@@ -104,6 +121,7 @@ def verify_browser_reporting(
             source_revision=captured["release"],
         )
         stage = "negative_tunnel_checks"
+        checkpoint(stage)
         headers = {
             "Origin": origin,
             "Sec-Fetch-Site": "same-origin",
@@ -138,6 +156,7 @@ def verify_browser_reporting(
             malformed_and_oversized_rejected=True,
         )
         stage = "remote_receipt"
+        checkpoint(stage)
         event: dict[str, Any] | None = None
         for attempt in range(10):
             try:
@@ -168,9 +187,15 @@ def verify_browser_reporting(
         ).startswith(f"https://{destination.split('/')[0]}.sentry.io/issues/"):
             raise ValueError("BROWSER_ISSUE_RECEIPT_INVALID")
         stage = "operational_trace"
+        checkpoint(stage)
         names: set[str] = set()
-        logs = session.client("logs")
-        for attempt in range(18):
+        logs = session.client(
+            "logs",
+            config=Config(
+                connect_timeout=4, read_timeout=10, retries={"max_attempts": 1}
+            ),
+        )
+        for attempt in range(10):
             events = logs.filter_log_events(
                 logGroupName="aws/spans",
                 startTime=started,
@@ -183,7 +208,7 @@ def verify_browser_reporting(
                 inspect_span_names(json.loads(row["message"]), names)
             if "web.error-report.forward" in names:
                 break
-            if attempt < 17:
+            if attempt < 9:
                 time.sleep(5)
         if "web.error-report.forward" not in names:
             raise ValueError("BROWSER_OPERATIONAL_TRACE_MISSING")
@@ -202,7 +227,8 @@ def verify_browser_reporting(
         report["failure_stage"] = stage
         raise RuntimeError("BROWSER_REPORTING_ACCEPTANCE_FAILED") from None
     finally:
-        page.unroute("**/api/error-reports", inspect_tunnel)
+        page.remove_listener("request", inspect_tunnel)
+        page.set_extra_http_headers({})
         Path("docs/sentry-browser-verification.json").write_text(
             json.dumps(report, indent=2) + "\n", encoding="utf-8"
         )

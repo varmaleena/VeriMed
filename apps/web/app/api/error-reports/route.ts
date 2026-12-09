@@ -57,7 +57,13 @@ export async function POST(request: Request): Promise<Response> {
       value === 202 ? "DELIVERED" : value < 500 ? "REJECTED" : "UNAVAILABLE";
     return Response.json(
       { code, ...(eventId ? { eventId } : {}) },
-      { status: value, headers: { "Cache-Control": "no-store" } },
+      {
+        status: value,
+        headers: {
+          "Cache-Control": "no-store",
+          ...(value === 202 && eventId ? { "X-Error-Report-ID": eventId } : {}),
+        },
+      },
     );
   }
   try {

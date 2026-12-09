@@ -25,3 +25,11 @@ credentials must never be saved. A local test pass is not a deployed acceptance.
 
 One retained destination secret adds approximately $0.40/month before requests;
 it reuses the existing CMK. No account token is deployed. See ADR 037.
+
+The 202 response includes an opaque `X-Error-Report-ID` receipt header. The
+verifier correlates that server-generated ID with the exact Sentry event; it
+does not await the SDK's unused keepalive response body. The same ID remains
+in the JSON response. No clinical identifiers are included in either receipt.
+Responsive shell checks save metadata separately in `web-shell-verification.json`.
+Diagnostic subsets may use `--no-shell-flow`; these are explicitly NOT_RUN in the
+combined report and cannot replace the full final browser regression.
