@@ -55,9 +55,12 @@ async def collect(
             client = KnowledgeClient(http, quota=quota)
             if isinstance(query, DrugQuery):
                 return await client.normalize_drug(query.drug_text)
+            # LabelQuery extends RxCuiQuery; dispatch it before the base type.
+            if isinstance(query, LabelQuery):
+                return await client.label_sections(query.rxcui, list(query.sections))
             if isinstance(query, RxCuiQuery):
                 return await client.drug_classes(query.rxcui)
-            return await client.label_sections(query.rxcui, list(query.sections))
+            raise ValueError("Unsupported reference query")
     finally:
         quota.client.close()
 

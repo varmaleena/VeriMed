@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-09T12:56:12.713143+00:00",
+  "population": 50,
+  "resources": 45036,
+  "bytes": 95907638,
+  "execution_status": "SUCCEEDED",
+  "duration_seconds": 102.328,
+  "source_checksum_verified": true,
+  "pinned_version_verified": true,
+  "kms_encryption_verified": true,
+  "clinical_content_logged": false,
+  "estimated_generation_usd": 0.02,
+  "billing_measured": false
+}

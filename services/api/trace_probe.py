@@ -43,6 +43,11 @@ def inspect_span_names(value: Any, names: set[str]) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--active-fhir",
+        action="store_true",
+        help="Require a live source-backed patient page",
+    )
     parser.add_argument("--profile", default="default")
     parser.add_argument("--region", default="us-east-1")
     parser.add_argument(
@@ -185,14 +190,25 @@ def main() -> int:
                     "authentication": "real Cognito USER_SRP_AUTH; no injected claims",
                 }
             )
-            if (
-                http.get(
-                    base + "/patients", headers={"Authorization": "Bearer " + token}
-                ).status_code
-                != 410
-            ):
-                raise ValueError("The expired FHIR window was not preserved")
-            report["expired_fhir_status"] = 410
+            patient_response = http.get(
+                base + "/patients", headers={"Authorization": "Bearer " + token}
+            )
+            if args.active_fhir:
+                from app.fhir import PatientPage
+
+                if patient_response.status_code != 200:
+                    raise ValueError("The active FHIR window did not return patients")
+                page = PatientPage.model_validate(patient_response.json())
+                if not page.items or datetime.fromisoformat(
+                    page.expires_at
+                ) <= datetime.now(UTC):
+                    raise ValueError("No live patient page was available")
+                report["active_fhir_status"] = 200
+                report["patient_page_count"] = len(page.items)
+            else:
+                if patient_response.status_code != 410:
+                    raise ValueError("The expired FHIR window was not preserved")
+                report["expired_fhir_status"] = 410
 
         stage = "trace_delivery"
         logs = session.client("logs")

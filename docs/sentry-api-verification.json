@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "verified_at": "2026-12-09T06:54:33.092510+00:00",
+  "verified_at": "2026-12-09T13:33:28.589399+00:00",
   "target": "capgemini-el/chartvigil-api",
   "privacy_checks": {
     "categorical_message_only": true,
@@ -10,9 +10,9 @@
     "only_opaque_generated_trace_context": true,
     "no_attachments": true
   },
-  "source_revision": "a874ee04d38f9faa8bb5599ab76924eb295f6448",
-  "lambda_code_sha256_base64": "z/eH+AAkh+ECUAcFuWjRGHqImTAoy6itZrm25bncFAQ=",
-  "event_id": "d9ec7e6dcf4545ccbe0d499a3a5a0284",
+  "source_revision": "736206baf3dbd752f4cd3cb248f1dadfc2572a34",
+  "lambda_code_sha256_base64": "QuZU0Vs3CPFItTrX13LBZY5FiAs9/nA0DXZvKuMrtOw=",
+  "event_id": "3547295d1f3c41738b91319f25d78b21",
   "issue_id": "7889213486",
   "issue_short_id": "CHARTVIGIL-API-1",
   "issue_title": "TELEMETRY_SELF_TEST",

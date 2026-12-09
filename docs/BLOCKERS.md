@@ -1,5 +1,28 @@
 # Phase 0 blockers
 
+## Existing-account direction — 2026-12-09
+
+The owner explicitly requested completing development in the existing associated account.
+Management/hub account signup is stopped; no organization or billing membership changes
+are authorized by this development exception. ADR 034 permits same-account dev stacks
+with private networking and scoped identities. Separate-account credentials no longer
+block dev implementation, but cross-account isolation and two-account submission footage
+must remain reported as unverified. Earlier separate-account deployment blockers below
+describe the original production topology, not the newly authorized dev scope.
+
+## Existing-account verification update — 2026-12-09
+
+Private CKS is deployed and its real normalization/cache and caller-denial checks pass.
+RxClass and openFDA calls preserve review and partial-coverage states; scoped quota-key
+simulation checks deny direct/other-table/other-account access. The new two-day HealthLake
+window accepted all 45,036 resources, with fifty patients verified by signed reads.
+Browser pagination, authentication/session/origin denial, zero CSP violations and full
+web/API/database tracing pass. The deployed API's scrubbed Sentry receipt also passes.
+See the current CKS/FHIR/web/Sentry metadata reports. Earlier credential and private-dev
+connectivity blockers are resolved under ADR 034; no new account is needed for this work.
+Reference mirroring, browser error reporting and final phase acceptance remain unfinished.
+The window expires December 11 at 18:23:30 IST; its exact-stack automatic teardown is verified.
+
 ## Current verification checkpoint — 2026-12-08
 
 December 9 update: the owner completed Sentry account handoff. The dedicated API project,

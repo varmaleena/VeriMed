@@ -4,12 +4,13 @@ import asyncio
 import io
 import json
 import re
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 from cks import bridge
 from cks.bridge import RemoteKnowledgeClient
-from cks.schemas import NormalizationResult
+from cks.schemas import LabelsResult, NormalizationResult
 from cks.telemetry import configure
 
 
@@ -21,6 +22,40 @@ class Lambda:
     def invoke(self, **kwargs: Any) -> dict[str, Any]:
         self.calls.append(kwargs)
         return self.response
+
+
+def test_label_request_cannot_dispatch_to_the_rxclass_collector(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    captured: list[tuple[str, list[str]]] = []
+
+    class Collector:
+        def __init__(self, *args: Any, **kwargs: Any) -> None:
+            pass
+
+        async def label_sections(self, rxcui: str, sections: list[str]) -> LabelsResult:
+            captured.append((rxcui, sections))
+            return LabelsResult(status="UNVERIFIED", reason="UNIT_LABEL_PATH")
+
+        async def drug_classes(self, rxcui: str) -> None:
+            raise AssertionError("A label request must not query RxClass")
+
+    monkeypatch.setattr(bridge, "KnowledgeClient", Collector)
+    monkeypatch.setattr(
+        bridge,
+        "configured_quota",
+        lambda: SimpleNamespace(client=SimpleNamespace(close=lambda: None)),
+    )
+    result = asyncio.run(
+        bridge.collect(
+            bridge.RpcRequest(
+                operation="labels",
+                query={"rxcui": "12345", "sections": ["contraindications"]},
+            )
+        )
+    )
+    assert isinstance(result, LabelsResult) and result.reason == "UNIT_LABEL_PATH"
+    assert captured == [("12345", ["contraindications"])]
 
 
 def test_bridge_preserves_review_state_and_uses_sync_iam_invocation() -> None:

@@ -1,10 +1,90 @@
 import { test } from "node:test";
-import { ok } from "node:assert/strict";
+import { deepEqual, ok, throws } from "node:assert/strict";
+import { verifyHubTopology } from "./deployment-topology";
 import { App, Stack, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
 import { CksIngress } from "./cks-ingress";
 import { HubCKS } from "./hub-cks";
+import { CellCksAccess } from "./cell-cks-access";
+
+test("Same-account hub hosting requires the explicit development exception", () => {
+  verifyHubTopology("dev", "111111111111", "111111111111", true);
+  verifyHubTopology("prod", "111111111111", "222222222222", false);
+  throws(() => verifyHubTopology("dev", "111111111111", "111111111111", false));
+  throws(() => verifyHubTopology("prod", "111111111111", "111111111111", true));
+  throws(() => verifyHubTopology("demo", "111111111111", "222222222222", true));
+});
+
+test("Cell CKS access is private and bootstrap denies every API request", () => {
+  const app = new App();
+  const cell = new CellFoundation(app, "AccessFoundation", {
+    stage: "dev",
+    tenant: "a",
+  });
+  const stack = new CellCksAccess(app, "AccessBootstrap", {
+    stage: "dev",
+    tenant: "a",
+    bundle: __dirname,
+    vpc: cell.vpc,
+  });
+  const template = Template.fromStack(stack);
+  assertVpcRolesHaveEniPermissions(template, 2);
+  template.resourceCountIs("AWS::Lambda::Url", 0);
+  template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  template.hasResourceProperties("AWS::EC2::VPCEndpoint", {
+    PrivateDnsEnabled: false,
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Effect: "Deny",
+          Action: "execute-api:Invoke",
+          Resource: "*",
+        }),
+      ]),
+    },
+  });
+  const policies = Object.values(
+    template.findResources("AWS::IAM::Policy"),
+  ).flatMap((policy) => policy.Properties.PolicyDocument.Statement);
+  ok(
+    !policies.some((statement) =>
+      [statement.Action].flat().includes("execute-api:Invoke"),
+    ),
+  );
+});
+
+test("Bound cell CKS role can invoke only the configured API through its endpoint", () => {
+  const app = new App();
+  const cell = new CellFoundation(app, "BoundFoundation", {
+    stage: "dev",
+    tenant: "a",
+  });
+  const template = Template.fromStack(
+    new CellCksAccess(app, "BoundAccess", {
+      stage: "dev",
+      tenant: "a",
+      bundle: __dirname,
+      vpc: cell.vpc,
+      apiId: "abc1234567",
+    }),
+  );
+  const policies = Object.values(template.findResources("AWS::IAM::Policy"));
+  const invoked = policies
+    .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+    .filter((statement) =>
+      [statement.Action].flat().includes("execute-api:Invoke"),
+    );
+  ok(
+    invoked.length === 1 && invoked[0].Condition.StringEquals["aws:SourceVpce"],
+  );
+  ok(
+    JSON.stringify(invoked[0].Resource).includes(
+      "abc1234567/dev/POST/normalize",
+    ),
+  );
+  ok(!JSON.stringify(invoked[0].Resource).includes("/POST/*"));
+});
 import { CksQuotaProbe } from "./cks-quotas";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { CellFoundation, HubFoundation } from "./foundation";
@@ -354,9 +434,10 @@ for (const StackType of [HubFoundation, CellFoundation]) {
 
 test("CellIdentity requires TOTP and permits only the authorization code flow", () => {
   const template = Template.fromStack(
-    new CellIdentity(new App(), "Identity", {}),
+    new CellIdentity(new App(), "Identity", { stage: "dev", tenant: "a" }),
   );
   template.hasResourceProperties("AWS::Cognito::UserPool", {
+    UserPoolTags: { Project: "verimed", Tenant: "a", Env: "dev" },
     MfaConfiguration: "ON",
     EnabledMfas: ["SOFTWARE_TOKEN_MFA"],
     AdminCreateUserConfig: { AllowAdminCreateUserOnly: true },
@@ -370,8 +451,20 @@ test("CellIdentity requires TOTP and permits only the authorization code flow", 
 });
 
 test("CellIdentity disables MFA only for the explicit demo configuration", () => {
+  throws(
+    () =>
+      new CellIdentity(new App(), "UnsafeProductionIdentity", {
+        stage: "prod",
+        tenant: "a",
+        demoWithoutMfa: true,
+      }),
+  );
   const template = Template.fromStack(
-    new CellIdentity(new App(), "DemoIdentity", { demoWithoutMfa: true }),
+    new CellIdentity(new App(), "DemoIdentity", {
+      stage: "dev",
+      tenant: "a",
+      demoWithoutMfa: true,
+    }),
   );
   template.hasResourceProperties("AWS::Cognito::UserPool", {
     MfaConfiguration: "OFF",
@@ -799,6 +892,7 @@ test("HubCKS isolates API/cache and permits reference retrieval only through IAM
   const worker = functions.find(
     (f) => f.Properties.Handler === "cks.bridge.handler",
   )!;
+  assertVpcRolesHaveEniPermissions(template, 1);
   ok(api.Properties.VpcConfig && !worker.Properties.VpcConfig);
   ok(api.Properties.Environment.Variables.CKS_PRIVATE_MODE === "true");
   ok(!api.Properties.Environment.Variables.VALKEY_URL);
@@ -817,6 +911,31 @@ test("HubCKS isolates API/cache and permits reference retrieval only through IAM
     );
   ok(quotaStatements.length === 1);
   ok(quotaStatements[0].Action === "dynamodb:UpdateItem");
+  const quotaKeyStatements = Object.values(
+    template.findResources("AWS::IAM::Policy"),
+  )
+    .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+    .filter(
+      (statement) =>
+        statement.Condition?.StringEquals?.[
+          "kms:EncryptionContext:aws:dynamodb:tableName"
+        ],
+    );
+  ok(quotaKeyStatements.length === 1);
+  ok(quotaKeyStatements[0].Resource !== "*");
+  ok(quotaKeyStatements[0].Action.length === 2);
+  ok(quotaKeyStatements[0].Action.includes("kms:Encrypt"));
+  ok(quotaKeyStatements[0].Action.includes("kms:Decrypt"));
+  deepEqual(quotaKeyStatements[0].Condition.StringEquals["kms:ViaService"], {
+    "Fn::Join": ["", ["dynamodb.us-east-1.", { Ref: "AWS::URLSuffix" }]],
+  });
+  ok(
+    JSON.stringify(
+      quotaKeyStatements[0].Condition.StringEquals[
+        "kms:EncryptionContext:aws:dynamodb:tableName"
+      ],
+    ) === JSON.stringify({ Ref: quotaId }),
+  );
   const quotaResources = [quotaStatements[0].Resource].flat();
   ok(quotaResources.length === 1);
   ok(
@@ -908,3 +1027,42 @@ test("FHIR import permissions are scoped to one datastore and encrypted transfer
   });
   app.synth();
 });
+
+function assertVpcRolesHaveEniPermissions(
+  template: Template,
+  expected: number,
+) {
+  const roles = template.findResources("AWS::IAM::Role");
+  const functions = Object.values(
+    template.findResources("AWS::Lambda::Function"),
+  ).filter((fn) => fn.Properties.VpcConfig);
+  ok(functions.length === expected);
+  for (const fn of functions) {
+    const roleId = fn.Properties.Role["Fn::GetAtt"][0];
+    const statements = (roles[roleId].Properties.Policies ?? []).flatMap(
+      (policy: {
+        PolicyDocument: {
+          Statement: { Action: string[]; Effect: string; Resource: string }[];
+        };
+      }) => policy.PolicyDocument.Statement,
+    );
+    const eni = statements.find(
+      (statement: { Action: string[]; Effect: string }) =>
+        statement.Effect === "Allow" &&
+        [statement.Action].flat().includes("ec2:CreateNetworkInterface"),
+    );
+    ok(
+      eni,
+      "ENI permissions must exist inline when the execution role is created",
+    );
+    for (const action of [
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DescribeSubnets",
+      "ec2:DeleteNetworkInterface",
+      "ec2:AssignPrivateIpAddresses",
+      "ec2:UnassignPrivateIpAddresses",
+    ])
+      ok(eni.Action.includes(action));
+    ok(eni.Resource === "*");
+  }
+}

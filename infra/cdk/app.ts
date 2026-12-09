@@ -12,6 +12,8 @@ import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Key } from "aws-cdk-lib/aws-kms";
 import { CellLedger } from "./cell-ledger";
 import { HubCKS } from "./hub-cks";
+import { verifyHubTopology } from "./deployment-topology";
+import { CellCksAccess } from "./cell-cks-access";
 import { CksQuotaProbe } from "./cks-quotas";
 import { CksCaller } from "./cks-ingress";
 import { readFileSync } from "node:fs";
@@ -94,6 +96,18 @@ const cellFoundation = new CellFoundation(app, "CellFoundation", {
   tenant,
   env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
 });
+if (app.node.tryGetContext("cellCksAccess") === "true") {
+  const bundle = process.env.VERIMED_CKS_BUNDLE;
+  if (!bundle) throw new Error("A verified CKS bundle is required");
+  new CellCksAccess(app, "CellCksAccess", {
+    stage,
+    tenant,
+    bundle,
+    vpc: cellFoundation.vpc,
+    apiId: process.env.VERIMED_CKS_API_ID,
+    env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
+  });
+}
 if (app.node.tryGetContext("cellSynthea") === "true") {
   const bucketName = process.env.VERIMED_TRANSFER_BUCKET;
   const keyArn = process.env.VERIMED_TRANSFER_KEY_ARN;
@@ -198,6 +212,8 @@ if (app.node.tryGetContext("cellWorklist") === "true") {
 }
 if (app.node.tryGetContext("cellIdentity") === "true") {
   new CellIdentity(app, "CellIdentity", {
+    stage,
+    tenant,
     hostedOrigin: process.env.VERIMED_WEB_ORIGIN,
     demoWithoutMfa: app.node.tryGetContext("demoWithoutMfa") === "true",
     env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
@@ -241,10 +257,16 @@ if (app.node.tryGetContext("hubCks") === "true") {
   const cell = process.env.VERIMED_CELL_ACCOUNT;
   const config = process.env.VERIMED_CKS_CALLERS_FILE;
   const cacheMajorVersion = process.env.CKS_CACHE_MAJOR_VERSION;
-  if (!bundle || !hub || !cell || hub === cell || !config || !cacheMajorVersion)
+  if (!bundle || !hub || !cell || !config || !cacheMajorVersion)
     throw new Error(
-      "Separate hub/cell accounts, CKS bundle and explicit callers file are required",
+      "Hub/cell account IDs, CKS bundle and explicit callers file are required",
     );
+  verifyHubTopology(
+    stage,
+    hub,
+    cell,
+    app.node.tryGetContext("singleAccountDev") === "true",
+  );
   const callers = JSON.parse(readFileSync(config, "utf8")) as CksCaller[];
   new HubCKS(app, "HubCKS", {
     bundle,
