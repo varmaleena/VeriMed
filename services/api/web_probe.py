@@ -54,7 +54,13 @@ def main() -> int:
         action="store_true",
         help="Require actual patient rows from an active FHIR window",
     )
+    parser.add_argument(
+        "--browser-error-target",
+        help="Verify categorical delivery to an existing explicit Sentry org/project",
+    )
     args = parser.parse_args()
+    if args.browser_error_target and not args.browser:
+        parser.error("--browser-error-target requires --browser")
     session = boto3.Session(profile_name="default", region_name="us-east-1")
     cf, cognito = session.client("cloudformation"), session.client("cognito-idp")
     report: dict[str, Any] = {
@@ -219,6 +225,20 @@ window.__cspViolations.push(event.effectiveDirective);
                                 "Returning to the first patient page changed its records"
                             )
                         report["live_patient_pagination_verified"] = True
+                    if args.browser_error_target:
+                        from browser_sentry_probe import verify_browser_reporting
+
+                        stage = "browser_error_reporting"
+                        receipt = verify_browser_reporting(
+                            browser_page,
+                            args.browser_error_target,
+                            session,
+                            origin,
+                            [email, username, password, "unit-private-marker"],
+                        )
+                        report["browser_error_receipt_verified"] = (
+                            receipt["status"] == "PASS"
+                        )
                     stage = "browser_csp"
                     violations = browser_page.evaluate("window.__cspViolations || []")
                     if violations:

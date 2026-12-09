@@ -57,3 +57,16 @@ def test_receiver_accepts_only_null_geo_and_opaque_trace_ids() -> None:
     assert all(privacy_shape(event).values())
     event["user"] = {"geo": {"city": "unit-private-marker"}}
     assert not all(privacy_shape(event).values())
+
+
+def test_browser_receipt_requires_the_exact_categorical_message() -> None:
+    assert all(
+        privacy_shape(
+            {"message": "BROWSER_RUNTIME_UNAVAILABLE"}, "BROWSER_RUNTIME_UNAVAILABLE"
+        ).values()
+    )
+    assert not all(
+        privacy_shape(
+            {"message": "unit-private-marker"}, "BROWSER_RUNTIME_UNAVAILABLE"
+        ).values()
+    )

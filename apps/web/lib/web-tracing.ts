@@ -112,3 +112,18 @@ export async function flushWebTracing(): Promise<void> {
     console.error("TRACE_EXPORT_FAILED");
   }
 }
+
+export function startBrowserErrorReport(incoming: string | null) {
+  configureWebTracing();
+  const parent =
+    incoming && /^00-[0-9a-f]{32}-[0-9a-f]{16}-0[01]$/.test(incoming)
+      ? propagator.extract(
+          ROOT_CONTEXT,
+          { traceparent: incoming },
+          defaultTextMapGetter,
+        )
+      : ROOT_CONTEXT;
+  return (tracingState.verimedWebTracer ?? trace)
+    .getTracer("chartvigil.web")
+    .startSpan("web.error-report.forward", {}, parent);
+}

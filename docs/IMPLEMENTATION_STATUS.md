@@ -1,7 +1,7 @@
 # Implementation status
 
 The owner requested ordered implementation of all phases on November 19, with owner testing deferred
-until the end. Automated verification continues for every slice. UI polish remains deferred.
+until the end. Automated verification continues for every slice. The December 9 direction brings UI polish and route/flow QA into each implementation slice.
 A phase is not marked complete merely because its code exists; deployment and acceptance gaps stay explicit.
 
 | Phase | Current state                                                                                                      | Remaining acceptance work                                                        |
@@ -103,3 +103,14 @@ All 250 Python tests and 25 infrastructure tests pass locally.
 CI caught a status-document formatting mismatch; it is corrected. Final evidence revision must also pass CI.
 Separate-account isolation, browser Sentry, reference mirroring and production rotation
 remain unverified/unfinished; do not claim the complete project or production readiness.
+
+December 9 browser reliability slice (local verification): 251 Python tests,
+26 infrastructure security-synthesis tests and ten web tests pass. Strict API/web
+and infrastructure typing pass. Frozen pnpm installation passed after an automatic
+approval-service usage limit temporarily prevented execution; no approval bypass
+was used. Browser reporting is implemented with categorical-only SDK events,
+authenticated same-origin forwarding, server-rebuilt provenance and an encrypted
+IaC-owned destination. A deployed browser receipt and hosted CI are still required.
+Patients/Worklist recovery now refreshes server data; narrow screens use horizontal
+navigation and pagination controls have 44px touch targets. These UI changes have
+not yet passed deployed responsive/accessibility checks.

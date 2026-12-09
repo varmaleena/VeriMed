@@ -163,3 +163,12 @@ remains separately verified. HealthLake reported DELETED after the approved test
 The approved plan remains to recreate it for recording; recording timing has not been supplied.
 Hosted CI, broader Trivy dependency scanning, hub account access and deployed web observability
 remain acceptance gates; a successful task does not complete Phase 1.
+
+## Approval service interruption — December 9, resolved for dependency verification
+
+Automatic approval review temporarily could not run because its usage limit was
+reached. The frozen pnpm installation was not executed on that attempt; this was
+not an unsafe-action determination. After the reported 8 PM reset time passed, the
+same escalated approval mechanism accepted a retry and the frozen install passed.
+Publishing/deployment still require successful approval for each applicable action.
+No alternate permission path was used to bypass the rejected attempt.

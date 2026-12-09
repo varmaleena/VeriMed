@@ -7,6 +7,7 @@ import { CellFhirImport } from "./cell-fhir-import";
 import { CellSynthea } from "./cell-synthea";
 import { CellObservability } from "./cell-observability";
 import { CellWeb, CellWebAssets } from "./cell-web";
+import { CellWebErrorReporting } from "./cell-web-error-reporting";
 import { GitHubDeploy } from "./github-deploy";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Key } from "aws-cdk-lib/aws-kms";
@@ -27,6 +28,17 @@ const app = new App();
 const stage: string = app.node.tryGetContext("env") ?? "dev";
 const tenant: string = app.node.tryGetContext("cell") ?? "a";
 const region = process.env.AWS_REGION ?? "us-east-1";
+if (app.node.tryGetContext("cellWebErrorReporting") === "true") {
+  const keyArn = process.env.VERIMED_WEB_KEY_ARN;
+  if (!keyArn)
+    throw new Error("The existing web asset encryption key is required");
+  new CellWebErrorReporting(app, "CellWebErrorReporting", {
+    stage,
+    tenant,
+    keyArn,
+    env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
+  });
+}
 if (app.node.tryGetContext("cksQuotaProbe") === "true") {
   if (stage !== "dev" || tenant !== "a" || !process.env.VERIMED_CELL_ACCOUNT)
     throw new Error("Quota probe requires the configured dev cell a account");
@@ -75,6 +87,8 @@ if (app.node.tryGetContext("cellWeb") === "true") {
     loginOrigin: required("AUTH_COGNITO_LOGIN_ORIGIN"),
     apiUrl: required("CELL_API_URL"),
     publicOrigin: required("VERIMED_WEB_ORIGIN"),
+    browserErrorSecretArn: process.env.WEB_ERROR_REPORTING_SECRET_ARN,
+    release: process.env.VERIMED_WEB_RELEASE,
     env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
   });
 }

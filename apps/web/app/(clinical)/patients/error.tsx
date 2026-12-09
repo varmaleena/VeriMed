@@ -1,5 +1,11 @@
 "use client";
-export default function PatientsError({ reset }: { reset: () => void }) {
+import { useEffect } from "react";
+import { reportBrowserError } from "../../../lib/browser-error-client";
+
+export default function PatientsError({ retry }: { retry: () => void }) {
+  useEffect(() => {
+    reportBrowserError("APP_RENDER_UNAVAILABLE");
+  }, []);
   return (
     <>
       <h1>Patients</h1>
@@ -8,7 +14,9 @@ export default function PatientsError({ reset }: { reset: () => void }) {
         <p className="muted">
           Retry or ask your tenant administrator to check your access.
         </p>
-        <button onClick={reset}>Try again</button>
+        <button type="button" onClick={retry}>
+          Try again
+        </button>
       </section>
     </>
   );

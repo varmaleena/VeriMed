@@ -6,7 +6,7 @@ export function traceDocument(
 ): Record<string, unknown> | null {
   const { traceId, spanId } = span.spanContext();
   if (
-    span.name !== "web.cell.read" ||
+    !["web.cell.read", "web.error-report.forward"].includes(span.name) ||
     !/^[0-9a-f]{32}$/.test(traceId) ||
     /^0+$/.test(traceId) ||
     !/^[0-9a-f]{16}$/.test(spanId) ||
@@ -18,7 +18,7 @@ export function traceDocument(
   if (!Number.isFinite(start) || !Number.isFinite(end) || end < start)
     return null;
   const document: Record<string, unknown> = {
-    name: "web.cell.read",
+    name: span.name,
     id: spanId,
     trace_id: `1-${traceId.slice(0, 8)}-${traceId.slice(8)}`,
     start_time: start,

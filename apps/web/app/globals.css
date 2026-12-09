@@ -212,6 +212,7 @@ nav a {
 }
 .page-heading form {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
 }
@@ -317,8 +318,8 @@ nav a:not([aria-current="page"]) {
   gap: 12px;
 }
 .patient-pagination button {
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   font-size: 22px;
   background: var(--panel);
@@ -491,6 +492,64 @@ nav a:not([aria-current="page"]) {
   border-bottom: 1px solid var(--border);
   border-left: 3px solid var(--fg);
   background: var(--bg);
+}
+@media (max-width: 600px) {
+  .shell {
+    grid-template: auto auto 1fr / minmax(0, 1fr);
+  }
+  header {
+    min-height: 56px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 10px 16px;
+  }
+  header .brand {
+    flex: 1;
+  }
+  header .tenant {
+    order: 3;
+    flex-basis: 100%;
+    border: 0;
+    padding: 0;
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+  aside {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+  }
+  aside nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  aside nav a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+  aside .caption {
+    padding: 8px 4px 0;
+  }
+  aside .caption br {
+    display: none;
+  }
+  .shell main {
+    padding: 20px 16px;
+  }
+  .panel {
+    padding: 20px;
+  }
+  .worklist-panel {
+    padding: 0;
+  }
+  .patient-pagination {
+    justify-content: center;
+  }
+  .page-heading form {
+    width: 100%;
+  }
 }
 @media (max-width: 800px) {
   .patient-toolbar {

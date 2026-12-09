@@ -5,6 +5,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--profile", default="default")
-    parser.add_argument("--public-origin", default="https://bootstrap.invalid")
+    parser.add_argument("--public-origin")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     bundle = args.bundle.resolve()
@@ -33,6 +34,10 @@ def main() -> None:
         )
     session = boto3.Session(profile_name=args.profile, region_name="us-east-1")
     account = session.client("sts").get_caller_identity()["Account"]
+    if account != "160885292760":
+        raise ValueError(
+            "Only the existing authorized development account is supported"
+        )
     cf = session.client("cloudformation")
 
     def outputs(name: str, guarded: bool = True) -> dict[str, str]:
@@ -52,8 +57,31 @@ def main() -> None:
     assets, api, identity = (
         outputs("CellWebAssets"),
         outputs("CellWorklist"),
-        outputs("CellIdentity", False),
+        outputs("CellIdentity"),
     )
+    inventory = {
+        item["StackName"]
+        for page in cf.get_paginator("list_stacks").paginate(
+            StackStatusFilter=["CREATE_COMPLETE", "UPDATE_COMPLETE"]
+        )
+        for item in page["StackSummaries"]
+    }
+    reporting = (
+        outputs("CellWebErrorReporting")
+        if "CellWebErrorReporting" in inventory
+        else None
+    )
+    current_origin = outputs("CellWeb")["WebUrl"] if "CellWeb" in inventory else None
+    public_origin = args.public_origin or current_origin
+    if not public_origin or (current_origin and public_origin != current_origin):
+        raise ValueError(
+            "Preserve the existing hosted origin or supply an explicit bootstrap origin for first deployment"
+        )
+    revision = manifest.get("source_revision", "")
+    if reporting and not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError(
+            "Browser reporting requires a source revision in the deployment manifest"
+        )
     versioning = session.client("s3").get_bucket_versioning(Bucket=assets["CodeBucket"])
     if versioning.get("Status") != "Enabled":
         raise ValueError("Deployment bucket must be versioned")
@@ -86,9 +114,14 @@ def main() -> None:
             "AUTH_COGNITO_ISSUER": identity["Issuer"],
             "AUTH_COGNITO_LOGIN_ORIGIN": identity["LoginDomainUrl"],
             "CELL_API_URL": api["ApiUrl"],
-            "VERIMED_WEB_ORIGIN": args.public_origin,
+            "VERIMED_WEB_ORIGIN": public_origin,
         }
     )
+    for name in ("WEB_ERROR_REPORTING_SECRET_ARN", "VERIMED_WEB_RELEASE"):
+        env.pop(name, None)
+    if reporting:
+        env["WEB_ERROR_REPORTING_SECRET_ARN"] = reporting["SecretArn"]
+        env["VERIMED_WEB_RELEASE"] = revision
     subprocess.run(
         [
             "node",
@@ -120,7 +153,9 @@ def main() -> None:
         "sha256": digest,
         "url": result["WebUrl"],
         "origin_domain": result["OriginDomain"],
-        "auth_origin_configured": args.public_origin == result["WebUrl"],
+        "auth_origin_configured": public_origin == result["WebUrl"],
+        "source_revision": revision or None,
+        "browser_reporting_configured": reporting is not None,
     }
     (root / "docs/web-deployment.json").write_text(
         json.dumps(report, indent=2) + "\n", encoding="utf-8"

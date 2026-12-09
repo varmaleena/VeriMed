@@ -3,7 +3,9 @@
 import hashlib
 import json
 import os
+import re
 import stat
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -62,7 +64,17 @@ def package() -> None:
                     )
     with archive.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    revision = subprocess.run(
+        ["git", "rev-parse", "HEAD"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        raise ValueError("A source revision is required for the deployment manifest")
     report = {
+        "source_revision": revision,
         "sha256": digest,
         "bytes": archive.stat().st_size,
         "platform": "linux",

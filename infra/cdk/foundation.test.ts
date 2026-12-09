@@ -95,6 +95,7 @@ import { CellFhirImport } from "./cell-fhir-import";
 import { CellSynthea } from "./cell-synthea";
 import { CellObservability } from "./cell-observability";
 import { CellWeb, CellWebAssets } from "./cell-web";
+import { CellWebErrorReporting } from "./cell-web-error-reporting";
 import { GitHubDeploy } from "./github-deploy";
 import { TRUSTED_FORWARDING } from "./trusted-forwarding";
 import { SPAN_RETENTION_HANDLER } from "./span-retention-handler";
@@ -187,6 +188,9 @@ test("Managed dev web requires IAM origin auth, WAF, no clinical caching, bounde
       "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000001",
     authSecretArn:
       "arn:aws:secretsmanager:us-east-1:111111111111:secret:unit-abcdef",
+    browserErrorSecretArn:
+      "arn:aws:secretsmanager:us-east-1:111111111111:secret:unit-browser-errors-abcdef",
+    release: "a".repeat(40),
     userPoolId: "us-east-1_unit",
     clientId: "unit-client",
     issuer: "https://cognito-idp.us-east-1.amazonaws.com/us-east-1_unit",
@@ -213,6 +217,26 @@ test("Managed dev web requires IAM origin auth, WAF, no clinical caching, bounde
       TelemetryConfig: Match.anyValue(),
     },
   });
+  template.hasResourceProperties("AWS::Lambda::WebFunctionRevision", {
+    ServiceConfig: {
+      EnvironmentVariables: Match.objectLike({
+        WEB_ERROR_REPORTING_SECRET_ARN:
+          "arn:aws:secretsmanager:us-east-1:111111111111:secret:unit-browser-errors-abcdef",
+        WEB_RELEASE: "a".repeat(40),
+      }),
+    },
+  });
+  const webStatements = Object.values(
+    template.findResources("AWS::IAM::Policy"),
+  ).flatMap((policy) => policy.Properties.PolicyDocument.Statement);
+  ok(
+    webStatements.some(
+      (statement) =>
+        statement.Action === "secretsmanager:GetSecretValue" &&
+        statement.Resource ===
+          "arn:aws:secretsmanager:us-east-1:111111111111:secret:unit-browser-errors-abcdef",
+    ),
+  );
   template.hasResourceProperties("AWS::CloudFront::OriginAccessControl", {
     OriginAccessControlConfig: Match.objectLike({
       SigningBehavior: "always-amz-auth",
@@ -224,6 +248,31 @@ test("Managed dev web requires IAM origin auth, WAF, no clinical caching, bounde
     VisibilityConfig: Match.objectLike({ SampledRequestsEnabled: false }),
   });
   template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  app.synth();
+});
+
+test("Browser error destination contains only a retained encrypted empty secret", () => {
+  const app = new App();
+  const stack = new CellWebErrorReporting(app, "BrowserErrors", {
+    stage: "dev",
+    tenant: "a",
+    keyArn:
+      "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000001",
+    env: { account: "111111111111", region: "us-east-1" },
+  });
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+  const template = Template.fromStack(stack);
+  template.resourceCountIs("AWS::SecretsManager::Secret", 1);
+  template.resourceCountIs("AWS::Lambda::Function", 0);
+  template.hasResourceProperties("AWS::SecretsManager::Secret", {
+    KmsKeyId: Match.anyValue(),
+    SecretString: Match.absent(),
+    GenerateSecretString: Match.absent(),
+  });
+  const secret = Object.values(
+    template.findResources("AWS::SecretsManager::Secret"),
+  )[0];
+  ok(secret.DeletionPolicy === "Retain");
   app.synth();
 });
 

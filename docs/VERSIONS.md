@@ -77,3 +77,9 @@ selected from verified release metadata and the SDK's compatible peer range.
 The operator Sentry CLI installer selected stable 4.7.0 on December 8; it is not bundled
 with the application. PyPI reports sentry-sdk 3.0.2. The existing tested 2.75.0 pin is
 retained for this destination/delivery task; a major privacy migration is separate (ADR 033).
+
+Browser error reporting pins @sentry/nextjs 11.22.0, verified against npm on December 9, 2026. Version 11.24.0 is the registry latest (December 7), while 11.22.0 was published
+December 1 and satisfies the existing seven-day release-age policy. Its Next.js peer
+range includes 16.x. Frozen installation retains the existing trust policy without a
+new provenance exception. Runtime options were checked against the installed SDK types;
+SDK v11 uses explicit dataCollection controls rather than the removed sendDefaultPii option.
