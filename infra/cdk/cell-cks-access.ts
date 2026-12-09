@@ -29,6 +29,7 @@ import { Key } from "aws-cdk-lib/aws-kms";
 import { Architecture, Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Construct } from "constructs";
+import { lambdaVpcPolicy } from "./lambda-vpc-policy";
 
 export interface CellCksAccessProps extends StackProps {
   stage: string;
@@ -87,9 +88,21 @@ export class CellCksAccess extends Stack {
     callerSg.addEgressRule(endpointSg, Port.tcp(443));
     const permitted = new Role(this, "CallerRole", {
       assumedBy: new ServicePrincipal("lambda.amazonaws.com"),
+      inlinePolicies: { VpcAttachment: lambdaVpcPolicy() },
     });
     const denied = new Role(this, "DeniedRole", {
       assumedBy: new ServicePrincipal("lambda.amazonaws.com"),
+      inlinePolicies: { VpcAttachment: lambdaVpcPolicy() },
+    });
+    Validations.of(permitted.node.defaultChild!).acknowledge({
+      id: "AwsSolutions::AwsSolutions-IAM5[Resource::*]",
+      reason:
+        "AWS Lambda requires Resource:* for the six Hyperplane ENI operations (configuration-vpc documentation); this inline policy grants only those network lifecycle actions.",
+    });
+    Validations.of(denied.node.defaultChild!).acknowledge({
+      id: "AwsSolutions::AwsSolutions-IAM5[Resource::*]",
+      reason:
+        "AWS Lambda requires Resource:* for the six Hyperplane ENI operations (configuration-vpc documentation); this inline policy grants only those network lifecycle actions.",
     });
     const endpoint = new InterfaceVpcEndpoint(this, "PrivateApiEndpoint", {
       vpc: props.vpc,
@@ -171,11 +184,6 @@ export class CellCksAccess extends Stack {
         id: "AwsSolutions::AwsSolutions-L1",
         reason:
           "Python 3.12 is the pinned project runtime; these operator-only functions contain no clinical records.",
-      });
-      Validations.of(role).acknowledge({
-        id: "AwsSolutions::AwsSolutions-IAM4",
-        reason:
-          "Lambda's VPC access policy provisions ENIs for the isolated diagnostic runtime; all service invocation rights are separately scoped.",
       });
       Validations.of(role).acknowledge({
         id: "AwsSolutions::AwsSolutions-IAM5",

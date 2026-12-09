@@ -32,6 +32,7 @@ import { Architecture, Code, Function, Runtime } from "aws-cdk-lib/aws-lambda";
 import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
 import { Secret } from "aws-cdk-lib/aws-secretsmanager";
 import { Construct } from "constructs";
+import { lambdaVpcPolicy } from "./lambda-vpc-policy";
 import { CksCaller, CksIngress } from "./cks-ingress";
 import { providerQuotaTable } from "./cks-quotas";
 
@@ -184,6 +185,12 @@ export class HubCKS extends Stack {
     const apiLogs = log("ApiLogs");
     const apiRole = new Role(this, "ApiRole", {
       assumedBy: new ServicePrincipal("lambda.amazonaws.com"),
+      inlinePolicies: { VpcAttachment: lambdaVpcPolicy() },
+    });
+    Validations.of(apiRole.node.defaultChild!).acknowledge({
+      id: "AwsSolutions::AwsSolutions-IAM5[Resource::*]",
+      reason:
+        "AWS Lambda requires Resource:* for the six Hyperplane ENI operations (configuration-vpc documentation); this inline policy grants only those network lifecycle actions.",
     });
     apiLogs.grantWrite(apiRole);
     apiRole.addToPolicy(
@@ -272,11 +279,6 @@ export class HubCKS extends Stack {
         reason:
           "Python 3.12 is the explicit project runtime and is supported by Lambda.",
       });
-    Validations.of(apiRole).acknowledge({
-      id: "AwsSolutions::AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole]",
-      reason:
-        "Lambda requires ENI provisioning for its isolated VPC attachment; the role has no general internet ingress or egress.",
-    });
     for (const target of [apiRole, collectorRole])
       Validations.of(target).acknowledge({
         id: "AwsSolutions::AwsSolutions-IAM5",

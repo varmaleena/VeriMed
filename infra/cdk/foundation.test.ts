@@ -29,6 +29,7 @@ test("Cell CKS access is private and bootstrap denies every API request", () => 
     vpc: cell.vpc,
   });
   const template = Template.fromStack(stack);
+  assertVpcRolesHaveEniPermissions(template, 2);
   template.resourceCountIs("AWS::Lambda::Url", 0);
   template.resourceCountIs("AWS::EC2::NatGateway", 0);
   template.hasResourceProperties("AWS::EC2::VPCEndpoint", {
@@ -878,6 +879,7 @@ test("HubCKS isolates API/cache and permits reference retrieval only through IAM
   const worker = functions.find(
     (f) => f.Properties.Handler === "cks.bridge.handler",
   )!;
+  assertVpcRolesHaveEniPermissions(template, 1);
   ok(api.Properties.VpcConfig && !worker.Properties.VpcConfig);
   ok(api.Properties.Environment.Variables.CKS_PRIVATE_MODE === "true");
   ok(!api.Properties.Environment.Variables.VALKEY_URL);
@@ -987,3 +989,42 @@ test("FHIR import permissions are scoped to one datastore and encrypted transfer
   });
   app.synth();
 });
+
+function assertVpcRolesHaveEniPermissions(
+  template: Template,
+  expected: number,
+) {
+  const roles = template.findResources("AWS::IAM::Role");
+  const functions = Object.values(
+    template.findResources("AWS::Lambda::Function"),
+  ).filter((fn) => fn.Properties.VpcConfig);
+  ok(functions.length === expected);
+  for (const fn of functions) {
+    const roleId = fn.Properties.Role["Fn::GetAtt"][0];
+    const statements = (roles[roleId].Properties.Policies ?? []).flatMap(
+      (policy: {
+        PolicyDocument: {
+          Statement: { Action: string[]; Effect: string; Resource: string }[];
+        };
+      }) => policy.PolicyDocument.Statement,
+    );
+    const eni = statements.find(
+      (statement: { Action: string[]; Effect: string }) =>
+        statement.Effect === "Allow" &&
+        [statement.Action].flat().includes("ec2:CreateNetworkInterface"),
+    );
+    ok(
+      eni,
+      "ENI permissions must exist inline when the execution role is created",
+    );
+    for (const action of [
+      "ec2:DescribeNetworkInterfaces",
+      "ec2:DescribeSubnets",
+      "ec2:DeleteNetworkInterface",
+      "ec2:AssignPrivateIpAddresses",
+      "ec2:UnassignPrivateIpAddresses",
+    ])
+      ok(eni.Action.includes(action));
+    ok(eni.Resource === "*");
+  }
+}
