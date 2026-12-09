@@ -163,3 +163,23 @@ remains separately verified. HealthLake reported DELETED after the approved test
 The approved plan remains to recreate it for recording; recording timing has not been supplied.
 Hosted CI, broader Trivy dependency scanning, hub account access and deployed web observability
 remain acceptance gates; a successful task does not complete Phase 1.
+
+## Approval service interruption — December 9, resolved for dependency verification
+
+Automatic approval review temporarily could not run because its usage limit was
+reached. The frozen pnpm installation was not executed on that attempt; this was
+not an unsafe-action determination. After the reported 8 PM reset time passed, the
+same escalated approval mechanism accepted a retry and the frozen install passed.
+Publishing/deployment still require successful approval for each applicable action.
+No alternate permission path was used to bypass the rejected attempt.
+
+## December 9 development baseline accepted
+
+The missing Sentry destination, hosted browser delivery, CKS private deployment and
+active FHIR cohort blockers above are resolved for the existing-account dev scope.
+See phase1-verification.json for actual evidence and exceptions. No new account or
+billing-membership change was made. Durable reference mirroring is scheduled with
+the Phase 4 label corpus under ADR 038. Production account separation, production
+runtime/rotation and notification delivery remain unverified; these do not turn the
+development checkpoint into a production-readiness claim. Phase 2 ingestion and
+later clinical workflows remain implementation work, not missing credentials.

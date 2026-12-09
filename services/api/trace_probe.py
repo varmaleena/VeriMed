@@ -29,6 +29,7 @@ def inspect_span_names(value: Any, names: set[str]) -> None:
                 in {
                     "api.request",
                     "web.cell.read",
+                    "web.error-report.forward",
                     "api.encounters.list",
                     "authorization.list_encounters",
                     "database.encounters.list",

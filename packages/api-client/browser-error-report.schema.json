@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Authenticated browser error report payload",
+  "$comment": "POST /api/error-reports accepts a single Sentry event envelope, at most 16384 UTF-8 bytes. Same-origin headers and an unexpired role-bearing Auth.js session cookie are mandatory. Only message is forwarded; identifiers and provenance are generated server-side. Attachments and non-event items are rejected.",
+  "type": "object",
+  "required": ["event_id", "message", "release"],
+  "properties": {
+    "event_id": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "message": {
+      "type": "string",
+      "enum": ["BROWSER_RUNTIME_UNAVAILABLE", "APP_RENDER_UNAVAILABLE"]
+    },
+    "release": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$",
+      "description": "Must equal the active deployment revision; stale-client events are rejected."
+    }
+  },
+  "additionalProperties": true
+}

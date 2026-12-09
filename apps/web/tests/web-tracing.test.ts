@@ -45,6 +45,12 @@ test("Web trace conversion exports only the fixed operational projection", () =>
   ok(!JSON.stringify(result).includes("unit-private-marker"));
 });
 
+test("Browser forwarding spans use the same operational-only projection", () => {
+  const result = traceDocument(input({ name: "web.error-report.forward" }));
+  equal(result?.name, "web.error-report.forward");
+  ok(!JSON.stringify(result).includes("unit-private-marker"));
+});
+
 test("Unexpected span names, invalid IDs and invalid timing are dropped", () => {
   equal(
     traceDocument(input({ name: "GET /patients/private-identifier" })),

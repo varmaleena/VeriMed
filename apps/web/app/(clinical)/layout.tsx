@@ -1,16 +1,20 @@
 import { signOut } from "../../auth";
 import { requireSession } from "../../lib/session";
 import { ClinicalNavigation } from "./navigation";
+import { BrowserErrorReporting } from "./error-reporting";
+import { browserErrorConfig } from "../../lib/browser-error-server";
 export default async function ClinicalLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const session = await requireSession();
+  const errorConfig = await browserErrorConfig();
   const tenant = process.env.VERIMED_TENANT_NAME;
   if (!tenant) throw new Error("VERIMED_TENANT_NAME is required");
   return (
     <div className="shell">
+      {errorConfig && <BrowserErrorReporting config={errorConfig} />}
       <a className="skip" href="#content">
         Skip to content
       </a>

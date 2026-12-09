@@ -164,6 +164,8 @@ interface CellWebProps extends WebProps {
   apiUrl: string;
   publicOrigin: string;
   loginOrigin: string;
+  browserErrorSecretArn?: string;
+  release?: string;
 }
 
 export class CellWeb extends Stack {
@@ -239,6 +241,18 @@ export class CellWeb extends Stack {
       }),
     );
     key.grantDecrypt(role);
+    if (props.browserErrorSecretArn) {
+      if (!props.release || !/^[0-9a-f]{40}$/.test(props.release))
+        throw new Error(
+          "Browser reporting requires the deployed source revision",
+        );
+      role.addToPolicy(
+        new PolicyStatement({
+          actions: ["secretsmanager:GetSecretValue"],
+          resources: [props.browserErrorSecretArn],
+        }),
+      );
+    }
     role.addToPolicy(
       new PolicyStatement({
         actions: ["xray:PutTraceSegments"],
@@ -283,6 +297,12 @@ export class CellWeb extends Stack {
           AUTH_COGNITO_LOGIN_ORIGIN: props.loginOrigin,
           AUTH_URL: props.publicOrigin,
           CELL_API_URL: props.apiUrl,
+          ...(props.browserErrorSecretArn
+            ? {
+                WEB_ERROR_REPORTING_SECRET_ARN: props.browserErrorSecretArn,
+                WEB_RELEASE: props.release!,
+              }
+            : {}),
         },
         telemetryConfig: {
           loggingConfig: {

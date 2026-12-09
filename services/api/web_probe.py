@@ -50,11 +50,23 @@ def main() -> int:
     parser.add_argument("--with-trace", action="store_true")
     parser.add_argument("--browser", action="store_true")
     parser.add_argument(
+        "--shell-flow",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Include responsive navigation and preference checks; disable only for diagnostic subsets",
+    )
+    parser.add_argument(
         "--active-fhir",
         action="store_true",
         help="Require actual patient rows from an active FHIR window",
     )
+    parser.add_argument(
+        "--browser-error-target",
+        help="Verify categorical delivery to an existing explicit Sentry org/project",
+    )
     args = parser.parse_args()
+    if args.browser_error_target and not args.browser:
+        parser.error("--browser-error-target requires --browser")
     session = boto3.Session(profile_name="default", region_name="us-east-1")
     cf, cognito = session.client("cloudformation"), session.client("cognito-idp")
     report: dict[str, Any] = {
@@ -219,6 +231,31 @@ window.__cspViolations.push(event.effectiveDirective);
                                 "Returning to the first patient page changed its records"
                             )
                         report["live_patient_pagination_verified"] = True
+                    stage = "browser_shell_flow"
+                    from web_flow_probe import verify_shell_flow
+
+                    report["shell_flow"] = (
+                        verify_shell_flow(browser_page, origin)
+                        if args.shell_flow
+                        else {
+                            "status": "NOT_RUN",
+                            "reason": "OPERATOR_DIAGNOSTIC_SUBSET",
+                        }
+                    )
+                    if args.browser_error_target:
+                        from browser_sentry_probe import verify_browser_reporting
+
+                        stage = "browser_error_reporting"
+                        receipt = verify_browser_reporting(
+                            browser_page,
+                            args.browser_error_target,
+                            session,
+                            origin,
+                            [email, username, password, "unit-private-marker"],
+                        )
+                        report["browser_error_receipt_verified"] = (
+                            receipt["status"] == "PASS"
+                        )
                     stage = "browser_csp"
                     violations = browser_page.evaluate("window.__cspViolations || []")
                     if violations:
@@ -226,6 +263,14 @@ window.__cspViolations.push(event.effectiveDirective);
                         report["browser_csp_directives"] = sorted(set(violations))
                         raise RuntimeError("Browser CSP violations detected")
                     report["browser_csp_violation_count"] = 0
+                    stage = "browser_sign_out"
+                    browser_page.get_by_role(
+                        "button", name="Sign out", exact=True
+                    ).click()
+                    browser_page.wait_for_url(origin + "/login", timeout=60000)
+                    browser_page.goto(origin + "/patients", wait_until="networkidle")
+                    browser_page.wait_for_url(origin + "/login", timeout=60000)
+                    report["sign_out_protects_clinical_routes"] = True
                     browser.close()
             stage = "start_authorization_code"
             csrf = client.get(origin + "/api/auth/csrf").json()["csrfToken"]

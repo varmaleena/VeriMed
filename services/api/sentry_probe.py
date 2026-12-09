@@ -12,7 +12,9 @@ import boto3  # type: ignore[import-untyped]
 from sentry_destination import cli_json, dev_stack, target
 
 
-def privacy_shape(event: dict[str, Any]) -> dict[str, bool]:
+def privacy_shape(
+    event: dict[str, Any], expected_message: str = "TELEMETRY_SELF_TEST"
+) -> dict[str, bool]:
     interfaces = {entry["type"] for entry in event.get("entries", [])}
     user = event.get("user") or {}
 
@@ -34,7 +36,7 @@ def privacy_shape(event: dict[str, Any]) -> dict[str, bool]:
         and generated.get("type") == "trace"
     )
     checks = {
-        "categorical_message_only": event.get("message") == "TELEMETRY_SELF_TEST",
+        "categorical_message_only": event.get("message") == expected_message,
         "no_request_exception_breadcrumb_interfaces": not interfaces
         & {"request", "exception", "breadcrumbs", "threads"},
         "no_user_identifiers_or_geo": not populated(user),
