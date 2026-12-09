@@ -171,6 +171,20 @@ export class HubCKS extends Stack {
     collectorLogs.grantWrite(collectorRole);
     const quotaTable = providerQuotaTable(this, key);
     quotaTable.grant(collectorRole, "dynamodb:UpdateItem");
+    collectorRole.addToPolicy(
+      new PolicyStatement({
+        actions: ["kms:Encrypt", "kms:Decrypt"],
+        resources: [key.keyArn],
+        conditions: {
+          StringEquals: {
+            "kms:ViaService": `dynamodb.${this.region}.${this.urlSuffix}`,
+            "kms:EncryptionContext:aws:dynamodb:tableName":
+              quotaTable.tableName,
+            "kms:EncryptionContext:aws:dynamodb:subscriberId": this.account,
+          },
+        },
+      }),
+    );
     const worker = new Function(this, "ReferenceWorker", {
       runtime: Runtime.PYTHON_3_12,
       architecture: Architecture.X86_64,

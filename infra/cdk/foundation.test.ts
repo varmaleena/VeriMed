@@ -1,5 +1,5 @@
 import { test } from "node:test";
-import { ok, throws } from "node:assert/strict";
+import { deepEqual, ok, throws } from "node:assert/strict";
 import { verifyHubTopology } from "./deployment-topology";
 import { App, Stack, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
@@ -903,6 +903,31 @@ test("HubCKS isolates API/cache and permits reference retrieval only through IAM
     );
   ok(quotaStatements.length === 1);
   ok(quotaStatements[0].Action === "dynamodb:UpdateItem");
+  const quotaKeyStatements = Object.values(
+    template.findResources("AWS::IAM::Policy"),
+  )
+    .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+    .filter(
+      (statement) =>
+        statement.Condition?.StringEquals?.[
+          "kms:EncryptionContext:aws:dynamodb:tableName"
+        ],
+    );
+  ok(quotaKeyStatements.length === 1);
+  ok(quotaKeyStatements[0].Resource !== "*");
+  ok(quotaKeyStatements[0].Action.length === 2);
+  ok(quotaKeyStatements[0].Action.includes("kms:Encrypt"));
+  ok(quotaKeyStatements[0].Action.includes("kms:Decrypt"));
+  deepEqual(quotaKeyStatements[0].Condition.StringEquals["kms:ViaService"], {
+    "Fn::Join": ["", ["dynamodb.us-east-1.", { Ref: "AWS::URLSuffix" }]],
+  });
+  ok(
+    JSON.stringify(
+      quotaKeyStatements[0].Condition.StringEquals[
+        "kms:EncryptionContext:aws:dynamodb:tableName"
+      ],
+    ) === JSON.stringify({ Ref: quotaId }),
+  );
   const quotaResources = [quotaStatements[0].Resource].flat();
   ok(quotaResources.length === 1);
   ok(
