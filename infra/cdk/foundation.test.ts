@@ -434,6 +434,45 @@ test("Worklist database is private, encrypted and can auto-pause, and routes req
   }
 });
 
+test("Error reporting deploys only an encrypted empty destination and exact read grant", () => {
+  const template = Template.fromStack(
+    new CellWorklist(new App(), "Reporting", {
+      bundle: __dirname,
+      issuer: "https://example.invalid",
+      clientId: "test-client",
+      tenantId: "fe54cd8b-3dac-43d3-9a30-1f588cb60d35",
+      errorReporting: true,
+      release: "a".repeat(40),
+    }),
+  );
+  template.hasResourceProperties("AWS::SecretsManager::Secret", {
+    Description: "ChartVigil API categorical error destination",
+    KmsKeyId: Match.anyValue(),
+    SecretString: Match.absent(),
+    GenerateSecretString: Match.absent(),
+  });
+  template.hasResourceProperties("AWS::Lambda::Function", {
+    Environment: {
+      Variables: Match.objectLike({
+        SENTRY_DSN_SECRET_ARN: Match.anyValue(),
+        SENTRY_RELEASE: "a".repeat(40),
+        SENTRY_DSN: Match.absent(),
+      }),
+    },
+  });
+  template.hasResourceProperties("AWS::IAM::Policy", {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Action: "secretsmanager:GetSecretValue",
+          Effect: "Allow",
+          Resource: { Ref: "ErrorReportingDestination" },
+        }),
+      ]),
+    },
+  });
+});
+
 test("FHIR demo uses encrypted synthetic preload and schedules only its own stack for teardown", () => {
   const template = Template.fromStack(
     new CellFhirDemo(new App(), "FhirDemo", {

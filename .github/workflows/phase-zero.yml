@@ -44,8 +44,9 @@ jobs:
           DATABASE_CLUSTER_ARN: arn:aws:rds:us-east-1:123456789012:cluster:ci-only
           DATABASE_RUNTIME_SECRET_ARN: arn:aws:secretsmanager:us-east-1:123456789012:secret:ci-reader-ABCDEF
           DATABASE_KEY_ARN: arn:aws:kms:us-east-1:123456789012:key/00000000-0000-0000-0000-000000000001
-      - run: pnpm --filter @verimed/cdk exec cdk synth CellWorklist -c cellWorklist=true --output cdk.out/ci-worklist
+      - run: pnpm --filter @verimed/cdk exec cdk synth CellWorklist -c cellWorklist=true -c cellErrorReporting=true --output cdk.out/ci-worklist
         env:
+          SENTRY_RELEASE: ${{ github.sha }}
           VERIMED_API_BUNDLE: ${{ github.workspace }}/services/api
           AUTH_COGNITO_ID: ci-synthesis-only
           AUTH_COGNITO_ISSUER: https://example.invalid

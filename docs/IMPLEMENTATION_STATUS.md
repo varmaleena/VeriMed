@@ -80,3 +80,10 @@ The schema verifier now explicitly checks reader denial for the separate operati
 mutation table rather than treating it as readable clinical storage. Evidence is in
 idempotency-deployment-verification.json, platform-schema-verification.json and
 web-verification.json. Phase 1's external acceptance gates remain open.
+
+December 9: Sentry CLI handoff succeeded and the dedicated API project is configured.
+CDK deployed a retained encrypted destination secret; an exact IAM-only event through
+the deployed application produced a remotely verified categorical receipt. SDK privacy
+checks and server-side geography removal passed. See sentry-api-verification.json and
+ADR 033. Browser reporting and separate hub/PrivateLink acceptance are still unfinished;
+this closes the API remote-delivery gate, not Phase 1 or the whole project.

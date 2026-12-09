@@ -1,7 +1,8 @@
 param(
     [Parameter(Mandatory)][string]$BundlePath,
     [string]$AwsProfile = "default",
-    [string]$Region = "us-east-1"
+    [string]$Region = "us-east-1",
+    [switch]$EnableErrorReporting
 )
 $ErrorActionPreference = "Stop"
 $repoRoot = Split-Path -Parent $PSScriptRoot
@@ -24,7 +25,7 @@ if ($tags.Project -ne "verimed" -or $tags.Env -ne "dev" -or $tags.Tenant -ne "a"
     throw "This deployment entry point requires the tagged dev cell a"
 }
 $functionName = ($worklist.Outputs | Where-Object OutputKey -EQ "ApiFunctionName").OutputValue
-$settingsJson = aws lambda get-function-configuration --function-name $functionName --profile $AwsProfile --region $Region --query 'Environment.Variables.{Client:COGNITO_CLIENT_ID,Tenant:TENANT_ID,FhirExpiry:FHIR_EXPIRES_AT}' --output json
+$settingsJson = aws lambda get-function-configuration --function-name $functionName --profile $AwsProfile --region $Region --query 'Environment.Variables.{Client:COGNITO_CLIENT_ID,Tenant:TENANT_ID,FhirExpiry:FHIR_EXPIRES_AT,ErrorReporting:SENTRY_DSN_SECRET_ARN}' --output json
 if ($LASTEXITCODE -ne 0) { throw "Current non-secret API configuration could not be read" }
 $settings = $settingsJson | ConvertFrom-Json
 if (-not $settings.Client -or -not $settings.Tenant) { throw "Existing tenant/client bindings are required" }
@@ -54,6 +55,10 @@ $values = @{
     VERIMED_FHIR_EXPIRES_AT = $(if ($expiry) { $expiry.ToString("o") } else { $null })
     GOMAXPROCS = "2"; GOMEMLIMIT = "512MiB"
 }
+$sourceRevision = (& git -C $repoRoot rev-parse HEAD).Trim()
+if ($LASTEXITCODE -ne 0 -or $sourceRevision -notmatch '^[0-9a-f]{40}$') { throw "The source revision is required" }
+$values.SENTRY_RELEASE = $sourceRevision
+$reportingContext = $(if ($EnableErrorReporting -or $settings.ErrorReporting) { "true" } else { "false" })
 $previous = @{}
 foreach ($name in $values.Keys) { $previous[$name] = [Environment]::GetEnvironmentVariable($name); [Environment]::SetEnvironmentVariable($name, $values[$name]) }
 # The expired datastore was deleted. Keep its expiry signal, not stale data permissions.
@@ -66,7 +71,7 @@ Push-Location (Join-Path $repoRoot "infra/cdk")
 try {
     & node node_modules/typescript/bin/tsc
     if ($LASTEXITCODE -ne 0) { throw "CDK compilation failed" }
-    & node node_modules/aws-cdk/bin/cdk synth CellWorklist --app "node dist/app.js" -c cellWorklist=true -c cellObservability=true -c cellTracing=true --output $output --quiet
+    & node node_modules/aws-cdk/bin/cdk synth CellWorklist --app "node dist/app.js" -c cellWorklist=true -c cellObservability=true -c cellTracing=true -c "cellErrorReporting=$reportingContext" --output $output --quiet
     if ($LASTEXITCODE -ne 0) { throw "Tracing synthesis/security checks failed" }
     & node node_modules/aws-cdk/bin/cdk deploy CellWorklist --app $output --require-approval never --profile $AwsProfile
     if ($LASTEXITCODE -ne 0) { throw "Tracing deployment failed; inspect CloudFormation status" }

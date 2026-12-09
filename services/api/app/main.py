@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.database import begin_transaction
 from app.error_reporting import configure as configure_error_reporting
+from app.error_reporting import flush as flush_error_reporting
 from app.error_reporting import report
 from app.fhir import PatientPage, read_patients
 from app.mutation_route import IdempotentRoute, MutationFence, MutationIdentity
@@ -338,7 +339,26 @@ _gateway = Mangum(app, api_gateway_base_path="/v1", lifespan="off")
 
 def handler(event: dict[str, Any], context: Any) -> Any:
     try:
+        # This exact non-HTTP event can only arrive through IAM-authorized Lambda
+        # invocation. API Gateway always supplies an HTTP event envelope; no public
+        # test route, request payload or user-selected message is accepted.
+        if event == {"source": "verimed.telemetry.self-test"}:
+            with tracer.start_as_current_span(
+                "operations.telemetry.self_test",
+                record_exception=False,
+                set_status_on_exception=False,
+            ):
+                event_id = report("TELEMETRY_SELF_TEST")
+                logger.info(
+                    "telemetry_self_test",
+                    outcome="EMITTED" if event_id else "UNAVAILABLE",
+                )
+                return {
+                    "status": "EMITTED" if event_id else "UNAVAILABLE",
+                    "event_id": event_id,
+                }
         return _gateway(event, context)
     finally:
+        flush_error_reporting()
         if os.environ.get("VERIMED_TRACE_EXPORTER") == "aws":
             provider.force_flush(timeout_millis=1500)

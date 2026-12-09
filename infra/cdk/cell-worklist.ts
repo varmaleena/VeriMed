@@ -29,7 +29,7 @@ import {
 import { PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { CfnPolicyStore, CfnPolicy } from "aws-cdk-lib/aws-verifiedpermissions";
 import { Construct } from "constructs";
-import { Secret } from "aws-cdk-lib/aws-secretsmanager";
+import { CfnSecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 
 interface WorklistProps extends StackProps {
   bundle: string;
@@ -39,6 +39,8 @@ interface WorklistProps extends StackProps {
   fhir?: { endpoint: string; arn: string; expiresAt: string; keyArn: string };
   traceExport?: boolean;
   fhirExpiresAt?: string;
+  errorReporting?: boolean;
+  release?: string;
 }
 
 export class CellWorklist extends Stack {
@@ -231,6 +233,34 @@ export class CellWorklist extends Stack {
             : {}),
       },
     });
+    if (props.errorReporting) {
+      if (!props.release || !/^[0-9a-f]{40}$/.test(props.release))
+        throw new Error("Error reporting requires the exact source commit SHA");
+      // Empty until the authorized Sentry setup command supplies its DSN.
+      // Never put a DSN or account token in the CloudFormation template.
+      const destination = new CfnSecret(this, "ErrorReportingDestination", {
+        description: "ChartVigil API categorical error destination",
+        kmsKeyId: key.keyArn,
+      });
+      destination.applyRemovalPolicy(RemovalPolicy.RETAIN);
+      api.addEnvironment("SENTRY_DSN_SECRET_ARN", destination.ref);
+      api.addEnvironment("SENTRY_RELEASE", props.release);
+      api.addToRolePolicy(
+        new PolicyStatement({
+          actions: ["secretsmanager:GetSecretValue"],
+          resources: [destination.ref],
+        }),
+      );
+      key.grantDecrypt(api);
+      Validations.of(destination).acknowledge({
+        id: "AwsSolutions::AwsSolutions-SMG4",
+        reason:
+          "This contains a vendor public ingestion DSN, not an authentication credential. Rotation occurs through the documented Sentry setup command; account tokens are never deployed.",
+      });
+      new CfnOutput(this, "ErrorReportingSecretArn", {
+        value: destination.ref,
+      });
+    }
     if (props.traceExport)
       api.addToRolePolicy(
         new PolicyStatement({

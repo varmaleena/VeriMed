@@ -168,6 +168,8 @@ if (app.node.tryGetContext("cellWorklist") === "true") {
     throw new Error("cellTracing requires cellObservability IaC configuration");
   const worklist = new CellWorklist(app, "CellWorklist", {
     traceExport,
+    errorReporting: app.node.tryGetContext("cellErrorReporting") === "true",
+    release: process.env.SENTRY_RELEASE,
     fhirExpiresAt: process.env.VERIMED_FHIR_EXPIRES_AT,
     bundle,
     issuer,
