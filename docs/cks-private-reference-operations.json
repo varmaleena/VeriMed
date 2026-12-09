@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-09T13:35:19.456897+00:00",
+  "candidate_only_not_clinical_selection": true,
+  "results": [
+    {
+      "operation": "classes",
+      "http_status": 200,
+      "outcome": "RECEIVED",
+      "reference_status": "REVIEW_REQUIRED",
+      "source_count": 1,
+      "item_count": 32,
+      "reference_reason": "UNSPECIFIED_RELATION_REQUIRES_REVIEW"
+    },
+    {
+      "operation": "labels",
+      "http_status": 200,
+      "outcome": "RECEIVED",
+      "reference_status": "REVIEW_REQUIRED",
+      "source_count": 1,
+      "item_count": 3,
+      "reference_reason": "PARTIAL_REFERENCE_COVERAGE",
+      "truncated": true
+    }
+  ]
+}

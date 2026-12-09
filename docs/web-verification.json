@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "verified_at": "2026-12-09T06:51:11.128987+00:00",
+  "verified_at": "2026-12-09T13:30:02.464291+00:00",
   "web_trace_verified": true,
   "deployment_status": "UPDATE_COMPLETE",
   "url": "https://dgk7i2snnkp21.cloudfront.net",
@@ -8,6 +8,7 @@
   "anonymous_origin_status": 403,
   "invalid_csrf_rejected": true,
   "actual_browser_login_button": true,
+  "live_patient_pagination_verified": true,
   "browser_csp_violation_count": 0,
   "managed_login_page_status": 200,
   "managed_password_forms": 2,
@@ -18,7 +19,7 @@
   "real_code_pkce_sign_in": true,
   "worklist_status": 200,
   "secure_http_only_session": true,
-  "trace_id": "b8e53b7c0d5cee5f3e4be5cfd9a5cdc4",
+  "trace_id": "0b8d743c7d0c71baf59eacaeaac21617",
   "observed_span_names": [
     "api.encounters.list",
     "api.request",
@@ -27,7 +28,7 @@
     "web.cell.read"
   ],
   "baggage_marker_absent": true,
-  "expired_fhir_ui_verified": true,
+  "active_fhir_ui_verified": true,
   "altered_session_rejected": true,
   "temporary_identity_removed": true
 }

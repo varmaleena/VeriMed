@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-09T13:35:44.822351+00:00",
+  "method": "IAM policy simulation; real successful reference call separately recorded",
+  "checks": [
+    {
+      "case": "exact_table_through_dynamodb",
+      "passed": true
+    },
+    {
+      "case": "direct_key_access",
+      "passed": true
+    },
+    {
+      "case": "another_table",
+      "passed": true
+    },
+    {
+      "case": "another_account",
+      "passed": true
+    }
+  ]
+}

@@ -451,6 +451,14 @@ test("CellIdentity requires TOTP and permits only the authorization code flow", 
 });
 
 test("CellIdentity disables MFA only for the explicit demo configuration", () => {
+  throws(
+    () =>
+      new CellIdentity(new App(), "UnsafeProductionIdentity", {
+        stage: "prod",
+        tenant: "a",
+        demoWithoutMfa: true,
+      }),
+  );
   const template = Template.fromStack(
     new CellIdentity(new App(), "DemoIdentity", {
       stage: "dev",

@@ -18,14 +18,26 @@ deploys HubCKS with actual role/endpoint IDs, then binds exact API method permis
 Reruns preserve an existing API binding. No NAT gateways or general cell internet
 egress are introduced. Private DNS stays off for the execute-api endpoint so the
 existing public cell API continues to resolve normally. The probe uses the endpoint's
-actual DNS name with `x-apigw-api-id` and real SigV4 credentials.
+actual DNS name with `x-apigw-api-id`, an explicitly signed canonical API Host
+and real SigV4 credentials.
 
 The diagnostic functions accept typed public drug queries only and are IAM-only.
 One role is intentionally unapproved; the live check must prove that role and unsigned
 requests receive 403. Bootstrap/configuration failures never fabricate reference data.
 The integration report also checks real source-cited candidates, repeated cache
 provenance, private API configuration and the absence of hub NAT/internet routes.
-No deployment or live acceptance is claimed until cks-private-verification.json passes.
+The deployed check passed: a real RxCUI candidate and cache provenance were returned,
+while unsigned and unapproved-role calls received 403. Evidence is in
+cks-private-verification.json. RxClass returned 32 memberships requiring relationship
+review; openFDA returned three labels with explicit truncated/partial coverage.
+See cks-private-reference-operations.json. These remain REVIEW_REQUIRED references,
+not clinical safety verdicts. Scoped quota-key permissions also passed positive and
+negative IAM simulations (cks-quota-key-verification.json); actual lookups prove the
+runtime path, whereas simulation alone does not.
+
+ADRs 035–036 record deployment fixes. A label query's inherited base type initially
+routed it to RxClass; a regression test now proves it reaches the label collector.
+The initial failures remained UNVERIFIED/denied; none silently passed.
 
 See cks-private-cost-estimate.json for current rates and assumptions. Idle added costs
 are estimated around $1.04/day before requests, logs and traffic. Only the existing

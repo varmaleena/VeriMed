@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "verified_at": "2026-12-09T13:34:42.978757+00:00",
+  "topology": "existing_account_dev",
+  "region": "us-east-1",
+  "datastore_status": "ACTIVE",
+  "synthetic_only": true,
+  "customer_managed_encryption": true,
+  "nlp_disabled": true,
+  "automatic_stack_teardown_verified": true,
+  "expires_at_utc": "2026-12-11T12:53:30.862000+00:00",
+  "expires_at_ist": "2026-12-11T18:23:30.862000+05:30",
+  "window_hours": 48,
+  "estimated_datastore_usd": 12.96,
+  "estimated_import_usd": 0.3,
+  "estimated_generation_usd": 0.02,
+  "billing_measured": false,
+  "new_accounts_created": false
+}

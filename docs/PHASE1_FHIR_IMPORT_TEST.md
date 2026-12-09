@@ -6,7 +6,14 @@ HIPAA-aligned design, synthetic data only.
 
 The existing-account development continuation recreates the approved two-day window
 through CellFhirDemo IaC, including its automatic stack teardown. Creation and live
-import acceptance are pending until their reports pass. HealthLake is currently
+import acceptance now pass. All 45,036 resources were accepted with zero rejected;
+signed reads verified all fifty fresh patients. Evidence is in
+fhir-current-window-import-verification.json. The active CMK-encrypted store has NLP
+disabled and an enabled, exact-stack teardown schedule, verified in
+fhir-current-window-verification.json. It ends December 11 at 18:23:30 IST.
+The deployed browser passed real 1–20 → 21–40 → 1–20 navigation with changed/restored
+patient rows, sign-in/session/origin denials, zero CSP violations and distributed
+web→API→authorization→database tracing (web-verification.json). HealthLake is currently
 $0.27/datastore-hour: approximately $12.96 over 48 hours, plus other service charges.
 Source: https://aws.amazon.com/healthlake/pricing/.
 

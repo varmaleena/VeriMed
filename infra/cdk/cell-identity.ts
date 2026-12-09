@@ -30,6 +30,10 @@ export class CellIdentity extends Stack {
     Tags.of(this).add("Project", "verimed");
     Tags.of(this).add("Tenant", props.tenant);
     Tags.of(this).add("Env", props.stage);
+    if (props.demoWithoutMfa && !["dev", "demo"].includes(props.stage))
+      throw new Error(
+        "Password-only sign-in is limited to synthetic dev/demo environments",
+      );
     if (props.hostedOrigin) {
       const origin = new URL(props.hostedOrigin);
       if (
