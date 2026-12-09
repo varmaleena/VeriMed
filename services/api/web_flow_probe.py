@@ -71,6 +71,17 @@ def verify_shell_flow(page: Any, origin: str) -> dict[str, Any]:
         page.keyboard.press("Enter")
         expect(page.locator("#content")).to_be_focused()
         checks.append("keyboard_skip_to_main_content")
+        stage = "missing_route_recovery"
+        missing = page.goto(origin + "/__routing-check__", wait_until="networkidle")
+        if missing is None or missing.status != 404:
+            raise RuntimeError("MISSING_ROUTE_STATUS_INVALID")
+        expect(
+            page.get_by_role("heading", name="Page not found", exact=True)
+        ).to_be_visible()
+        page.get_by_role("link", name="Return to Worklist", exact=True).click()
+        page.wait_for_url(origin + "/worklist")
+        expect(page.get_by_role("heading", name="Worklist", exact=True)).to_be_visible()
+        checks.append("missing_route_404_and_recovery_link")
         result = {
             "status": "PASS",
             "checks": checks,
