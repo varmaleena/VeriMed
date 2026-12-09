@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import secrets
 import time
 from datetime import UTC, datetime
@@ -149,7 +150,7 @@ def main() -> int:
             )
             if args.browser:
                 stage = "browser_login_button"
-                from playwright.sync_api import sync_playwright
+                from playwright.sync_api import expect, sync_playwright
 
                 with sync_playwright() as runtime:
                     browser = runtime.chromium.launch(channel="msedge", headless=True)
@@ -178,6 +179,46 @@ window.__cspViolations.push(event.effectiveDirective);
                         "heading", name="No encounters in this view"
                     ).wait_for(timeout=60000)
                     report["actual_browser_login_button"] = True
+                    if args.active_fhir:
+                        stage = "browser_patient_pagination"
+                        browser_page.goto(
+                            origin + "/patients", wait_until="networkidle"
+                        )
+                        browser_page.locator(".patient-token").first.wait_for(
+                            timeout=60000
+                        )
+                        if browser_page.locator(".patient-token").count() != 20:
+                            raise RuntimeError("Expected twenty live patient rows")
+                        first_token = browser_page.locator(
+                            ".patient-token"
+                        ).first.inner_text()
+                        browser_page.get_by_role("button", name="Next patients").click()
+                        expect(browser_page.locator(".pagination-range")).to_have_text(
+                            re.compile(r"^21–40(?: of [0-9]+)?$"),
+                            timeout=60000,
+                        )
+                        if (
+                            browser_page.locator(".patient-token").first.inner_text()
+                            == first_token
+                        ):
+                            raise RuntimeError(
+                                "Patient pagination did not change the displayed records"
+                            )
+                        browser_page.get_by_role(
+                            "button", name="Previous patients"
+                        ).click()
+                        expect(browser_page.locator(".pagination-range")).to_have_text(
+                            re.compile(r"^1–20(?: of [0-9]+)?$"),
+                            timeout=60000,
+                        )
+                        if (
+                            browser_page.locator(".patient-token").first.inner_text()
+                            != first_token
+                        ):
+                            raise RuntimeError(
+                                "Returning to the first patient page changed its records"
+                            )
+                        report["live_patient_pagination_verified"] = True
                     stage = "browser_csp"
                     violations = browser_page.evaluate("window.__cspViolations || []")
                     if violations:
@@ -363,6 +404,25 @@ window.__cspViolations.push(event.effectiveDirective);
     except Exception as error:  # noqa: BLE001 - never print OAuth exceptions or response bodies
         report["failure_stage"] = stage
         report["error_type"] = type(error).__name__
+        # Classify locally; never persist browser exception text or embedded URLs.
+        error_text = str(error)
+        report["failure_kind"] = next(
+            (
+                category
+                for marker, category in (
+                    ("ERR_HTTP_RESPONSE_CODE_FAILURE", "HTTP_ERROR"),
+                    ("net::ERR_", "NAVIGATION_NETWORK"),
+                    ("Timeout", "TIMEOUT"),
+                    ("strict mode violation", "LOCATOR_AMBIGUITY"),
+                    ("SyntaxError", "JAVASCRIPT_EVALUATION"),
+                    ("unsafe-eval", "CSP_EVALUATION_REJECTED"),
+                    ("EvalError", "CSP_EVALUATION_REJECTED"),
+                    ("Execution context was destroyed", "NAVIGATION_CHANGED"),
+                )
+                if marker in error_text
+            ),
+            "OTHER",
+        )
     finally:
         if username:
             try:

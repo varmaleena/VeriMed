@@ -4,16 +4,16 @@ The owner requested ordered implementation of all phases on November 19, with ow
 until the end. Automated verification continues for every slice. UI polish remains deferred.
 A phase is not marked complete merely because its code exists; deployment and acceptance gaps stay explicit.
 
-| Phase | Current state                                                                                                      | Remaining acceptance work                                                         |
-| ----- | ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark  | Original account topology superseded for dev by ADR 034; production gates remain   |
+| Phase | Current state                                                                                                      | Remaining acceptance work                                                                |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| 0     | Acceptance pipeline green: clean bootstrap/test, security scans, dev foundation, ADRs and complete HAPI benchmark  | Original account topology superseded for dev by ADR 034; production gates remain         |
 | 1     | In progress: auth, Patients/Worklist, ledger, schema, hosted Synthea, tracing, durable mutation admission, CKS IaC | Live PrivateLink/cache acceptance, reference mirror, browser Sentry and final acceptance |
-| 2     | Not started                                                                                                        | Real ingestion, simulator, transcript/draft storage and read-only workspace       |
-| 3     | Not started                                                                                                        | AgentCore audit graph, grounding/numeric checks and streamed findings             |
-| 4     | Not started                                                                                                        | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts             |
-| 5     | Not started                                                                                                        | MSP provisioning/fleet/metering and second cell                                   |
-| 6     | Not started                                                                                                        | Measured evaluation, load/chaos/security/accessibility and runbooks               |
-| 7     | Not started                                                                                                        | UI polish, HLD, demo/submission package and final owner testing                   |
+| 2     | Not started                                                                                                        | Real ingestion, simulator, transcript/draft storage and read-only workspace              |
+| 3     | Not started                                                                                                        | AgentCore audit graph, grounding/numeric checks and streamed findings                    |
+| 4     | Not started                                                                                                        | Clinical safety, resolutions, gated sign-off and FHIR/ledger receipts                    |
+| 5     | Not started                                                                                                        | MSP provisioning/fleet/metering and second cell                                          |
+| 6     | Not started                                                                                                        | Measured evaluation, load/chaos/security/accessibility and runbooks                      |
+| 7     | Not started                                                                                                        | UI polish, HLD, demo/submission package and final owner testing                          |
 
 December 9 owner direction: complete development using the existing AWS account.
 No new account signup, organization creation or billing-membership changes are planned.
@@ -90,8 +90,12 @@ checks and server-side geography removal passed. See sentry-api-verification.jso
 ADR 033. Browser reporting and separate hub/PrivateLink acceptance are still unfinished;
 this closes the API remote-delivery gate, not Phase 1 or the whole project.
 
-December 9 private CKS deployment: the first cell access stack failed because explicitly
-supplied Lambda roles lacked VPC ENI permissions. ADR 035 records the fix and safe cleanup
-of its empty retained resources. All 249 Python tests and 25 infrastructure tests pass;
-the role fix is undergoing CI and a fresh dev deployment. Live PrivateLink acceptance
-is pending; do not report it as passed before the metadata report exists.
+December 9 private CKS deployment: the hub, encrypted Valkey cache and cell private
+endpoint are deployed in the existing account. Real signed normalization and repeated
+cache provenance passed; unsigned and unapproved callers were denied. The runtime has
+no NAT/internet gateway routes. See cks-private-verification.json and ADRs 034–036.
+The result is REVIEW_REQUIRED with a real candidate, not automatic clinical selection.
+Additional label-operation and renewed FHIR/browser acceptance are being completed.
+CI caught a status-document formatting mismatch; it is corrected in the next revision.
+Separate-account isolation, browser Sentry, reference mirroring and production rotation
+remain unverified/unfinished; do not claim the complete project or production readiness.
