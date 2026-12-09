@@ -1,10 +1,89 @@
 import { test } from "node:test";
-import { ok } from "node:assert/strict";
+import { ok, throws } from "node:assert/strict";
+import { verifyHubTopology } from "./deployment-topology";
 import { App, Stack, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
 import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
 import { CksIngress } from "./cks-ingress";
 import { HubCKS } from "./hub-cks";
+import { CellCksAccess } from "./cell-cks-access";
+
+test("Same-account hub hosting requires the explicit development exception", () => {
+  verifyHubTopology("dev", "111111111111", "111111111111", true);
+  verifyHubTopology("prod", "111111111111", "222222222222", false);
+  throws(() => verifyHubTopology("dev", "111111111111", "111111111111", false));
+  throws(() => verifyHubTopology("prod", "111111111111", "111111111111", true));
+  throws(() => verifyHubTopology("demo", "111111111111", "222222222222", true));
+});
+
+test("Cell CKS access is private and bootstrap denies every API request", () => {
+  const app = new App();
+  const cell = new CellFoundation(app, "AccessFoundation", {
+    stage: "dev",
+    tenant: "a",
+  });
+  const stack = new CellCksAccess(app, "AccessBootstrap", {
+    stage: "dev",
+    tenant: "a",
+    bundle: __dirname,
+    vpc: cell.vpc,
+  });
+  const template = Template.fromStack(stack);
+  template.resourceCountIs("AWS::Lambda::Url", 0);
+  template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  template.hasResourceProperties("AWS::EC2::VPCEndpoint", {
+    PrivateDnsEnabled: false,
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Effect: "Deny",
+          Action: "execute-api:Invoke",
+          Resource: "*",
+        }),
+      ]),
+    },
+  });
+  const policies = Object.values(
+    template.findResources("AWS::IAM::Policy"),
+  ).flatMap((policy) => policy.Properties.PolicyDocument.Statement);
+  ok(
+    !policies.some((statement) =>
+      [statement.Action].flat().includes("execute-api:Invoke"),
+    ),
+  );
+});
+
+test("Bound cell CKS role can invoke only the configured API through its endpoint", () => {
+  const app = new App();
+  const cell = new CellFoundation(app, "BoundFoundation", {
+    stage: "dev",
+    tenant: "a",
+  });
+  const template = Template.fromStack(
+    new CellCksAccess(app, "BoundAccess", {
+      stage: "dev",
+      tenant: "a",
+      bundle: __dirname,
+      vpc: cell.vpc,
+      apiId: "abc1234567",
+    }),
+  );
+  const policies = Object.values(template.findResources("AWS::IAM::Policy"));
+  const invoked = policies
+    .flatMap((policy) => policy.Properties.PolicyDocument.Statement)
+    .filter((statement) =>
+      [statement.Action].flat().includes("execute-api:Invoke"),
+    );
+  ok(
+    invoked.length === 1 && invoked[0].Condition.StringEquals["aws:SourceVpce"],
+  );
+  ok(
+    JSON.stringify(invoked[0].Resource).includes(
+      "abc1234567/dev/POST/normalize",
+    ),
+  );
+  ok(!JSON.stringify(invoked[0].Resource).includes("/POST/*"));
+});
 import { CksQuotaProbe } from "./cks-quotas";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { CellFoundation, HubFoundation } from "./foundation";

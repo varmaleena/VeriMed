@@ -1,0 +1,33 @@
+{
+  "verified_on": "2026-12-09",
+  "region": "us-east-1",
+  "valkey_rates_source": "AWS Pricing GetProducts: AmazonElastiCache / ElastiCache Serverless / Valkey / us-east-1",
+  "valkey_storage_usd_per_gb_hour": "0.0840000000",
+  "valkey_ecpu_usd_each": "0.0000000023",
+  "assumed_idle_cache_gb": 0.1,
+  "configured_cache_max_gb": 1,
+  "configured_cache_max_ecpu_per_second": 1000,
+  "new_customer_interface_endpoint_az_count": 3,
+  "interface_endpoint_usd_per_az_hour": 0.01,
+  "new_cmk_count": 3,
+  "cmk_usd_each_month": 1,
+  "new_secret_count": 1,
+  "secret_usd_each_month": 0.4,
+  "estimated_idle_usd_per_day": 1.04,
+  "estimated_configured_storage_compute_and_fixed_costs_usd_per_day": 3.05,
+  "variable_costs_excluded": [
+    "Lambda",
+    "API Gateway",
+    "DynamoDB",
+    "CloudWatch",
+    "KMS and secret requests",
+    "traffic"
+  ],
+  "note": "Estimates, not observed billing or a total spend cap. Idle estimate assumes the minimum Valkey metering and a 30-day month for key/secret allocation. No NAT, new account or organizational membership is created.",
+  "sources": [
+    "https://aws.amazon.com/elasticache/pricing/",
+    "https://aws.amazon.com/privatelink/pricing/",
+    "https://aws.amazon.com/kms/pricing/",
+    "https://aws.amazon.com/secrets-manager/pricing/"
+  ]
+}

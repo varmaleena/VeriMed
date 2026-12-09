@@ -1,5 +1,15 @@
 # Phase 0 blockers
 
+## Existing-account direction — 2026-12-09
+
+The owner explicitly requested completing development in the existing associated account.
+Management/hub account signup is stopped; no organization or billing membership changes
+are authorized by this development exception. ADR 034 permits same-account dev stacks
+with private networking and scoped identities. Separate-account credentials no longer
+block dev implementation, but cross-account isolation and two-account submission footage
+must remain reported as unverified. Earlier separate-account deployment blockers below
+describe the original production topology, not the newly authorized dev scope.
+
 ## Current verification checkpoint — 2026-12-08
 
 December 9 update: the owner completed Sentry account handoff. The dedicated API project,
