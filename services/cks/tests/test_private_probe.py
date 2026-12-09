@@ -46,6 +46,9 @@ def test_unsigned_diagnostic_preserves_real_denial_without_response_body(
     class Response:
         status_code = 403
 
+        def __init__(self) -> None:
+            self.headers = {"x-amzn-errortype": "unit-private-marker"}
+
     class Http:
         def __init__(self, **kwargs: Any) -> None:
             assert kwargs["follow_redirects"] is False
@@ -60,6 +63,10 @@ def test_unsigned_diagnostic_preserves_real_denial_without_response_body(
         def post(self, url: str, **kwargs: Any) -> Response:
             assert "Authorization" not in kwargs["headers"]
             assert kwargs["headers"]["x-apigw-api-id"] == "abc1234567"
+            assert (
+                kwargs["headers"]["Host"]
+                == "abc1234567.execute-api.us-east-1.amazonaws.com"
+            )
             return Response()
 
     monkeypatch.setattr(httpx, "Client", Http)
@@ -67,4 +74,4 @@ def test_unsigned_diagnostic_preserves_real_denial_without_response_body(
         ProbeRequest(
             operation="normalize", query={"drug_text": "metformin"}, mode="UNSIGNED"
         )
-    ) == {"outcome": "DENIED", "http_status": 403}
+    ) == {"outcome": "DENIED", "http_status": 403, "gateway_error": "UNKNOWN"}

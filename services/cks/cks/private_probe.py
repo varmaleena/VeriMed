@@ -62,7 +62,13 @@ def invoke(request: ProbeRequest) -> dict[str, object]:
     url = str(
         httpx.URL(scheme="https", host=host, path=f"/{stage}/{request.operation}")
     )
-    headers = {"Content-Type": "application/json", "x-apigw-api-id": api}
+    # Route and sign the API's canonical Host while connecting only to the
+    # validated endpoint DNS name. Both values come from deployed configuration.
+    headers = {
+        "Content-Type": "application/json",
+        "x-apigw-api-id": api,
+        "Host": f"{api}.execute-api.{region}.amazonaws.com",
+    }
     if request.mode == "SIGNED":
         credentials = boto3.Session().get_credentials()
         if credentials is None:
@@ -80,6 +86,15 @@ def invoke(request: ProbeRequest) -> dict[str, object]:
             if response.status_code in {401, 403}
             else "UNAVAILABLE",
             "http_status": response.status_code,
+            "gateway_error": {
+                "AccessDeniedException": "ACCESS_DENIED",
+                "InvalidSignatureException": "INVALID_SIGNATURE",
+                "IncompleteSignatureException": "INVALID_SIGNATURE",
+                "MissingAuthenticationTokenException": "MISSING_AUTHENTICATION",
+                "ForbiddenException": "FORBIDDEN",
+            }.get(
+                response.headers.get("x-amzn-errortype", "").split(":")[0], "UNKNOWN"
+            ),
         }
     if len(response.content) > 2_000_000:
         raise ValueError("Reference response too large")
