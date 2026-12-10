@@ -1,4 +1,5 @@
 import { signIn } from "../../auth";
+import Link from "next/link";
 export const dynamic = "force-dynamic";
 export default function Login() {
   const configured = Boolean(
@@ -9,10 +10,18 @@ export default function Login() {
   );
   return (
     <main className="login">
+      <Link href="/" className="login-back">
+        ← Back to ChartVigil
+      </Link>
       <section className="login-panel">
-        <p className="brand">ChartVigil</p>
-        <h1>Clinical note verification</h1>
-        <p className="muted">Sign in to your hospital workspace.</p>
+        <p className="brand">
+          <Link href="/">∥ ChartVigil</Link>
+        </p>
+        <p className="login-eyebrow">Your clinical workspace</p>
+        <h1>Welcome back.</h1>
+        <p className="muted">
+          Sign in with your hospital account to continue to your workspace.
+        </p>
         {configured ? (
           <form
             action={async () => {
@@ -25,6 +34,10 @@ export default function Login() {
         ) : (
           <p role="status">Hospital sign-in is awaiting configuration.</p>
         )}
+        <p className="login-security">
+          Access is managed by your organization. Contact your administrator if
+          you need an account.
+        </p>
         <p className="caption">HIPAA-aligned design, synthetic data only</p>
       </section>
     </main>

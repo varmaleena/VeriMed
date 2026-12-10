@@ -114,3 +114,15 @@ Chronological table of ledger events with seq, type, actor, hash (mono, truncate
 - Fail-closed: "We couldn’t verify this against the audio. Please listen before signing."
 - Dismiss RED dialog title: "Dismiss critical flag?" body: "This is recorded in the audit ledger with your reason."
 - Footer disclaimer (Workspace): "VeriMed supports clinical documentation review. It does not provide diagnosis or treatment advice. Synthetic data only."
+
+## 12. Owner-directed brand alignment (ADR 042–043)
+
+Public and authenticated pages share warm off-white surfaces (#F5F4F1 / #FDFCFA),
+near-black text/actions (#151514), muted text (#686761), and warm borders (#E2E0DB).
+Typography uses the homepage's system sans-serif stack. Primary actions are pill shaped;
+panels and controls use generous rounded corners. Clinical status/severity semantics stay distinct.
+Light is the first-visit default; explicit dark/system and table density preferences remain available.
+The root route is a public product overview; login routes to the protected Worklist.
+The homepage covers platform purpose, workflow, teams, AWS foundations, and security,
+with unfinished clinical verification/sign-off disclosed rather than presented as live results.
+Cognito hosted login styling is maintained in CellIdentity through IaC.

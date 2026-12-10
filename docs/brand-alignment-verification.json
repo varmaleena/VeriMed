@@ -1,0 +1,22 @@
+{
+  "status": "LOCAL_BRAND_CHECKS_PASS",
+  "hosted_deployment_verified": false,
+  "homepage_widths": [1440, 768, 360],
+  "homepage_section_links": "PASS",
+  "homepage_to_login": "PASS",
+  "anonymous_worklist_redirect": "PASS",
+  "workspace_visual_fixture_only": true,
+  "workspace_light_dark_widths": [1440, 768, 360],
+  "horizontal_overflow": false,
+  "control_target_sizes": "PASS",
+  "typescript": "PASS",
+  "eslint": "PASS",
+  "web_unit_tests_passed": 10,
+  "identity_tests_passed": 2,
+  "identity_cdk_nag_synth": "PASS",
+  "cognito_branding_deployed": false,
+  "limitations": [
+    "Authenticated live data flows were not reverified with this styling change",
+    "Workspace visual checks used an isolated test fixture, not a product data source"
+  ]
+}
