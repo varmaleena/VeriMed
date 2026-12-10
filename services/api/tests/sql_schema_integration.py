@@ -25,6 +25,7 @@ WHERE n.nspname='public' AND c.relkind='r'""")
                 "ledger_events",
                 "ledger_heads",
                 "mutation_requests",
+                "ingestion_runs",
             }
             if {row["relname"] for row in rows} != expected or not all(
                 row["relrowsecurity"] and row["relforcerowsecurity"] for row in rows
@@ -41,7 +42,7 @@ WHERE n.nspname='public' AND c.relkind='r'""")
                     "Clean-install migration history verification failed"
                 )
             print(
-                "Real PostgreSQL clean install verified: 27 forced-RLS tables, 4 checksum-recorded revisions."
+                f"Real PostgreSQL clean install verified: {len(expected)} forced-RLS tables, {len(REVISIONS)} checksum-recorded revisions."
             )
     finally:
         await engine.dispose()

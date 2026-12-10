@@ -68,8 +68,10 @@ def verify_ingestion(page: Any, origin: str) -> dict[str, Any]:
         )
         third = page.locator(".timestamp").nth(2)
         third.click()
+        initial_time = audio.evaluate("(element)=>element.currentTime")
         page.wait_for_function(
-            'document.querySelector("audio").currentTime>1 && !document.querySelector("audio").paused',
+            'initial=>document.querySelector("audio").currentTime>initial+0.2 && !document.querySelector("audio").paused && document.querySelector("audio").readyState>=3',
+            arg=initial_time,
             timeout=60000,
         )
         audio.evaluate("(element)=>element.pause()")
