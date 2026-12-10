@@ -1,9 +1,9 @@
 {
   "status": "DEPLOYED_NOT_YET_VERIFIED",
-  "sha256": "c26ab897257310fded246c049523949622a8461f015537b1e558c55f7c282b24",
+  "sha256": "64920034bb084d8feb6de06297af000081de4c552608ca66fe3433924d7103eb",
   "url": "https://dgk7i2snnkp21.cloudfront.net",
   "origin_domain": "tt08xl6fytm4fx5d.bbk.lambda-web.us-east-1.on.aws",
   "auth_origin_configured": true,
-  "source_revision": "603a4a57b77e3b372e615462ac1ea829f5a6ff0a",
+  "source_revision": "cedc5d9500cfb6251750f7996e8b9da054c1399f",
   "browser_reporting_configured": true
 }

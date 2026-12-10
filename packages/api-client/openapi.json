@@ -152,10 +152,290 @@
           }
         }
       }
+    },
+    "/simulator/encounters": {
+      "post": {
+        "tags": ["ingestion"],
+        "summary": "Generate Encounter",
+        "operationId": "generate_encounter_simulator_encounters_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MutationReceipt"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-verimed-idempotency": {
+          "operation": "simulator.generate",
+          "action": "GenerateEncounter"
+        },
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "description": "A fresh UUIDv4 per intended command. Retry with the same key and exact request bytes; never replace a key to bypass an uncertain outcome.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/ingestion/{run_id}": {
+      "get": {
+        "tags": ["ingestion"],
+        "summary": "Ingestion Status",
+        "operationId": "ingestion_status_ingestion__run_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/encounters/{encounter_id}": {
+      "get": {
+        "tags": ["encounters"],
+        "summary": "Encounter Evidence",
+        "operationId": "encounter_evidence_encounters__encounter_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "encounter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceModel"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/encounters/{encounter_id}/audio": {
+      "get": {
+        "tags": ["encounters"],
+        "summary": "Encounter Audio",
+        "operationId": "encounter_audio_encounters__encounter_id__audio_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "encounter_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Encounter Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "audio/wav": {}
+            }
+          },
+          "206": {
+            "description": "Authenticated audio byte range",
+            "content": {
+              "audio/wav": {}
+            }
+          },
+          "416": {
+            "description": "Invalid or unsupported byte range"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "Alternative": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["text", "confidence"],
+        "title": "Alternative"
+      },
+      "DraftEvidence": {
+        "properties": {
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "source_segment_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Segment Ids"
+          },
+          "references_resolved": {
+            "type": "boolean",
+            "title": "References Resolved"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "char_start",
+          "char_end",
+          "source_segment_ids",
+          "references_resolved"
+        ],
+        "title": "DraftEvidence"
+      },
+      "DraftSection": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["name", "char_start", "char_end"],
+        "title": "DraftSection"
+      },
       "Encounter": {
         "properties": {
           "id": {
@@ -254,6 +534,25 @@
         "required": ["items", "has_more"],
         "title": "EncounterPage"
       },
+      "GenerateRequest": {
+        "properties": {
+          "patient_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9.-]{1,64}$",
+            "title": "Patient Id"
+          },
+          "mode": {
+            "type": "string",
+            "const": "organic",
+            "title": "Mode",
+            "default": "organic"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["patient_id"],
+        "title": "GenerateRequest"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -266,6 +565,29 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "MutationReceipt": {
+        "properties": {
+          "operation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Operation Id"
+          },
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Resource Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": ["ACCEPTED", "COMPLETED"],
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["operation_id", "resource_id", "state"],
+        "title": "MutationReceipt"
       },
       "PatientPage": {
         "properties": {
@@ -349,6 +671,109 @@
         "required": ["id", "display_token", "birth_year", "sex"],
         "title": "PatientSummary"
       },
+      "RunStatus": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "stage": {
+            "type": "string",
+            "enum": [
+              "PLANNING",
+              "DIALOGUE",
+              "AUDIO",
+              "SCRIBE",
+              "NORMALIZING",
+              "READY",
+              "FAILED"
+            ],
+            "title": "Stage"
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["organic", "injected"],
+            "title": "Mode"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "failure_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "GENERATION_FAILED",
+                  "SCRIBE_FAILED",
+                  "NORMALIZATION_FAILED",
+                  "WORKFLOW_FAILED",
+                  "WORKFLOW_EXPIRED"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failure Reason"
+          },
+          "usage": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Usage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "stage",
+          "mode",
+          "created_at",
+          "updated_at",
+          "failure_reason",
+          "usage"
+        ],
+        "title": "RunStatus"
+      },
+      "Turn": {
+        "properties": {
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "speaker_role": {
+            "type": "string",
+            "enum": ["CLINICIAN", "PATIENT", "OTHER", "UNKNOWN"],
+            "title": "Speaker Role"
+          },
+          "start_ms": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": ["source_id", "speaker_role", "start_ms", "end_ms", "text"],
+        "title": "Turn"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -384,6 +809,171 @@
         "type": "object",
         "required": ["loc", "msg", "type"],
         "title": "ValidationError"
+      },
+      "Word": {
+        "properties": {
+          "source_turn_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Turn Id"
+          },
+          "start_ms": {
+            "type": "integer",
+            "title": "Start Ms"
+          },
+          "end_ms": {
+            "type": "integer",
+            "title": "End Ms"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "alternatives": {
+            "items": {
+              "$ref": "#/components/schemas/Alternative"
+            },
+            "type": "array",
+            "title": "Alternatives"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "source_turn_id",
+          "start_ms",
+          "end_ms",
+          "text",
+          "confidence",
+          "alternatives"
+        ],
+        "title": "Word"
+      },
+      "WorkspaceModel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "patient_token": {
+            "type": "string",
+            "title": "Patient Token"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Started At"
+          },
+          "scribe_adapter": {
+            "type": "string",
+            "title": "Scribe Adapter"
+          },
+          "note_text": {
+            "type": "string",
+            "title": "Note Text"
+          },
+          "note_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$",
+            "title": "Note Sha256"
+          },
+          "verification_state": {
+            "type": "string",
+            "const": "NOT_AUDITED",
+            "title": "Verification State",
+            "default": "NOT_AUDITED"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DraftSection"
+            },
+            "type": "array",
+            "title": "Sections"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/DraftEvidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "turns": {
+            "items": {
+              "$ref": "#/components/schemas/Turn"
+            },
+            "type": "array",
+            "title": "Turns"
+          },
+          "words": {
+            "items": {
+              "$ref": "#/components/schemas/Word"
+            },
+            "type": "array",
+            "title": "Words"
+          },
+          "allergies": {
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Allergies"
+          },
+          "usage": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Usage"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "patient_token",
+          "status",
+          "started_at",
+          "scribe_adapter",
+          "note_text",
+          "note_sha256",
+          "duration_ms",
+          "sections",
+          "evidence",
+          "turns",
+          "words",
+          "allergies",
+          "usage"
+        ],
+        "title": "WorkspaceModel"
       }
     },
     "securitySchemes": {

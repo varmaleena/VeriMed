@@ -20,7 +20,7 @@ export async function readAppearance(): Promise<{
   const theme = store.get("chartvigil-theme")?.value;
   const density = store.get("chartvigil-density")?.value;
   return {
-    theme: isTheme(theme) ? theme : "system",
+    theme: isTheme(theme) ? theme : "light",
     density: isDensity(density) ? density : "comfortable",
   };
 }

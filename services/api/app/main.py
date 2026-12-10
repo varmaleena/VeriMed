@@ -11,7 +11,7 @@ import boto3  # type: ignore[import-untyped]
 import structlog
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from mangum import Mangum
 from opentelemetry import trace
@@ -23,6 +23,15 @@ from app.error_reporting import configure as configure_error_reporting
 from app.error_reporting import flush as flush_error_reporting
 from app.error_reporting import report
 from app.fhir import PatientPage, read_patients
+from app.idempotency import DataApiMutationStore, MutationReceipt
+from app.ingestion.admission import drain_outbox, start_workflow
+from app.ingestion.evidence import (
+    EvidenceUnavailable,
+    WorkspaceModel,
+    read_audio,
+    read_workspace,
+)
+from app.ingestion.jobs import GenerateRequest, JobStore, JobUnavailable, RunStatus
 from app.mutation_route import IdempotentRoute, MutationFence, MutationIdentity
 from app.telemetry import TraceMiddleware, configure, log_trace_ids
 
@@ -35,7 +44,16 @@ begin_read_transaction = begin_transaction
 app = FastAPI(title="ChartVigil cell API", version="0.1.0", root_path="/v1")
 app.router.route_class = IdempotentRoute
 app.state.mutation_store = (
-    None  # Bind a separately scoped writer when Phase 2 adds commands.
+    DataApiMutationStore(
+        boto3.client("rds-data"),
+        {
+            "resourceArn": os.environ["DATABASE_CLUSTER_ARN"],
+            "secretArn": os.environ["SIMULATOR_DATABASE_SECRET_ARN"],
+            "database": "verimed",
+        },
+    )
+    if os.environ.get("SIMULATOR_DATABASE_SECRET_ARN")
+    else None
 )
 app.add_middleware(MutationFence, router=app.router)
 app.add_middleware(TraceMiddleware)
@@ -334,6 +352,162 @@ def patients(
         return result
 
 
+def ingestion_store(user: Principal, *, writing: bool = False) -> JobStore:
+    secret = os.environ.get(
+        "SIMULATOR_DATABASE_SECRET_ARN" if writing else "DATABASE_SECRET_ARN"
+    )
+    if not secret:
+        raise HTTPException(503, "Ingestion is awaiting configuration")
+    return JobStore(
+        aws_client("rds-data"),
+        {
+            "resourceArn": os.environ["DATABASE_CLUSTER_ARN"],
+            "secretArn": secret,
+            "database": "verimed",
+        },
+        user.tenant_id,
+        "verimed_simulator_api" if writing else "verimed_api",
+    )
+
+
+def ingestion_observation(event: str) -> None:
+    logger.info(
+        event,
+        IngestionRequests=1,
+        _aws={
+            "Timestamp": int(datetime.now().timestamp() * 1000),
+            "CloudWatchMetrics": [
+                {
+                    "Namespace": "VeriMed/Ingestion",
+                    "Dimensions": [[]],
+                    "Metrics": [{"Name": "IngestionRequests", "Unit": "Count"}],
+                }
+            ],
+        },
+    )
+
+
+@app.post(
+    "/simulator/encounters",
+    response_model=MutationReceipt,
+    status_code=202,
+    tags=["ingestion"],
+    openapi_extra={
+        "x-verimed-idempotency": {
+            "operation": "simulator.generate",
+            "action": "GenerateEncounter",
+        }
+    },
+)
+def generate_encounter(
+    body: GenerateRequest,
+    request: Request,
+    user: Annotated[Principal, Depends(principal)],
+) -> MutationReceipt:
+    with tracer.start_as_current_span(
+        "api.simulator.generate", record_exception=False, set_status_on_exception=False
+    ):
+        authorize(user, "GenerateEncounter")
+        machine = os.environ.get("INGESTION_WORKFLOW_ARN")
+        if not machine:
+            raise HTTPException(503, "Ingestion is awaiting configuration")
+        if datetime.now(UTC) >= datetime.fromisoformat(os.environ["FHIR_EXPIRES_AT"]):
+            raise HTTPException(410, "The synthetic-data testing window has ended")
+        run_id = UUID(str(request.state.mutation_operation_id))
+        store = ingestion_store(user, writing=True)
+        try:
+            store.admit(run_id, UUID(user.sub), body)
+        except JobUnavailable:
+            raise HTTPException(
+                429, "Synthetic generation capacity is currently limited"
+            ) from None
+        # Persisted admission is the outbox. A transient StartExecution failure is
+        # repaired by the scheduled IAM-only drain, not a new generation request.
+        try:
+            start_workflow(store, aws_client("stepfunctions"), machine, run_id)
+        except Exception:  # noqa: BLE001 -- never log provider/payload details
+            logger.warning("ingestion_outbox_pending")
+        ingestion_observation("simulator_encounter_accepted")
+        return MutationReceipt(
+            operation_id=run_id, resource_id=run_id, state="ACCEPTED"
+        )
+
+
+@app.get("/ingestion/{run_id}", response_model=RunStatus, tags=["ingestion"])
+def ingestion_status(
+    run_id: UUID, user: Annotated[Principal, Depends(principal)]
+) -> RunStatus:
+    with tracer.start_as_current_span(
+        "api.ingestion.status", record_exception=False, set_status_on_exception=False
+    ):
+        authorize(user, "ReadEncounter")
+        value = ingestion_store(user).status(run_id)
+        if value is None:
+            raise HTTPException(404, "Encounter generation was not found")
+        ingestion_observation("ingestion_status_read")
+        return value
+
+
+@app.get(
+    "/encounters/{encounter_id}", response_model=WorkspaceModel, tags=["encounters"]
+)
+def encounter_evidence(
+    encounter_id: UUID, user: Annotated[Principal, Depends(principal)]
+) -> WorkspaceModel:
+    with tracer.start_as_current_span(
+        "api.encounters.evidence", record_exception=False, set_status_on_exception=False
+    ):
+        authorize(user, "ReadEncounter")
+        value = read_workspace(ingestion_store(user), encounter_id)
+        if value is None:
+            raise HTTPException(404, "Encounter evidence is not available")
+        ingestion_observation("encounter_evidence_read")
+        return value
+
+
+@app.get(
+    "/encounters/{encounter_id}/audio",
+    response_class=Response,
+    tags=["encounters"],
+    responses={
+        200: {"content": {"audio/wav": {}}},
+        206: {
+            "description": "Authenticated audio byte range",
+            "content": {"audio/wav": {}},
+        },
+        416: {"description": "Invalid or unsupported byte range"},
+    },
+)
+def encounter_audio(
+    encounter_id: UUID, request: Request, user: Annotated[Principal, Depends(principal)]
+) -> Response:
+    with tracer.start_as_current_span(
+        "api.encounters.audio", record_exception=False, set_status_on_exception=False
+    ):
+        authorize(user, "ReadEncounter")
+        try:
+            value = read_audio(
+                ingestion_store(user),
+                aws_client("s3"),
+                os.environ["INGESTION_BUCKET"],
+                os.environ["INGESTION_KEY_ARN"],
+                os.environ["CELL_ACCOUNT"],
+                encounter_id,
+                request.headers.get("range"),
+            )
+        except EvidenceUnavailable:
+            raise HTTPException(
+                416, "The requested audio range is unavailable"
+            ) from None
+        if value is None:
+            raise HTTPException(404, "Encounter audio is not available")
+        data, status, headers = value
+        ingestion_observation("encounter_audio_read")
+        return Response(
+            data, status_code=status, media_type="audio/wav", headers=headers
+        )
+
+
 _gateway = Mangum(app, api_gateway_base_path="/v1", lifespan="off")
 
 
@@ -357,6 +531,16 @@ def handler(event: dict[str, Any], context: Any) -> Any:
                     "status": "EMITTED" if event_id else "UNAVAILABLE",
                     "event_id": event_id,
                 }
+        if event == {"source": "verimed.ingestion.outbox"}:
+            user = Principal(
+                sub="internal-outbox", tenant_id=UUID(os.environ["TENANT_ID"]), roles=[]
+            )
+            count = drain_outbox(
+                ingestion_store(user, writing=True),
+                aws_client("stepfunctions"),
+                os.environ["INGESTION_WORKFLOW_ARN"],
+            )
+            return {"started": count}
         return _gateway(event, context)
     finally:
         flush_error_reporting()

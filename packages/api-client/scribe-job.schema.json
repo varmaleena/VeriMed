@@ -1,0 +1,28 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "tenant_id": {
+      "format": "uuid",
+      "title": "Tenant Id",
+      "type": "string"
+    },
+    "encounter_id": {
+      "format": "uuid",
+      "title": "Encounter Id",
+      "type": "string"
+    },
+    "sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "title": "Sha256",
+      "type": "string"
+    },
+    "channels": {
+      "enum": [1, 2],
+      "title": "Channels",
+      "type": "integer"
+    }
+  },
+  "required": ["tenant_id", "encounter_id", "sha256", "channels"],
+  "title": "BoundAudio",
+  "type": "object"
+}

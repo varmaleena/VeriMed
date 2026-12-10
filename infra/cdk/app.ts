@@ -1,5 +1,6 @@
 import { App, Validations } from "aws-cdk-lib";
 import { AwsSolutionsChecks } from "cdk-nag";
+import { CellIngestion, CellIngestionProps } from "./cell-ingestion";
 import { CellIdentity } from "./cell-identity";
 import { CellWorklist } from "./cell-worklist";
 import { CellFhirDemo } from "./cell-fhir-demo";
@@ -8,6 +9,8 @@ import { CellSynthea } from "./cell-synthea";
 import { CellObservability } from "./cell-observability";
 import { CellWeb, CellWebAssets } from "./cell-web";
 import { CellWebErrorReporting } from "./cell-web-error-reporting";
+import { CellIngestionAssets } from "./cell-ingestion-assets";
+import { CellGeneratorModels } from "./cell-generator-models";
 import { GitHubDeploy } from "./github-deploy";
 import { Bucket } from "aws-cdk-lib/aws-s3";
 import { Key } from "aws-cdk-lib/aws-kms";
@@ -28,6 +31,43 @@ const app = new App();
 const stage: string = app.node.tryGetContext("env") ?? "dev";
 const tenant: string = app.node.tryGetContext("cell") ?? "a";
 const region = process.env.AWS_REGION ?? "us-east-1";
+if (app.node.tryGetContext("cellIngestion") === "true") {
+  const path = process.env.VERIMED_INGESTION_CONFIG;
+  if (!path)
+    throw new Error("Verified ingestion deployment configuration is required");
+  const config = JSON.parse(readFileSync(path, "utf-8")) as Omit<
+    CellIngestionProps,
+    "env"
+  >;
+  new CellIngestion(app, "CellIngestion", {
+    ...config,
+    env: { account: process.env.VERIMED_CELL_ACCOUNT, region },
+  });
+}
+if (app.node.tryGetContext("cellGeneratorModels") === "true") {
+  const sourceProfileArn = process.env.VERIMED_GENERATOR_SOURCE_PROFILE_ARN;
+  if (!sourceProfileArn)
+    throw new Error("A catalog-verified generator source profile is required");
+  new CellGeneratorModels(app, "CellGeneratorModels", {
+    stage,
+    tenant,
+    sourceProfileArn,
+    env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
+  });
+}
+if (app.node.tryGetContext("cellIngestionAssets") === "true") {
+  const keyArn = process.env.VERIMED_INGEST_KEY_ARN;
+  const tenantId = process.env.VERIMED_TENANT_ID;
+  if (!keyArn || !tenantId)
+    throw new Error("Existing cell data key and tenant UUID are required");
+  new CellIngestionAssets(app, "CellIngestionAssets", {
+    stage,
+    tenant,
+    tenantId,
+    keyArn,
+    env: { region, account: process.env.VERIMED_CELL_ACCOUNT },
+  });
+}
 if (app.node.tryGetContext("cellWebErrorReporting") === "true") {
   const keyArn = process.env.VERIMED_WEB_KEY_ARN;
   if (!keyArn)

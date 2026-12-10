@@ -61,10 +61,22 @@ def main() -> int:
         help="Require actual patient rows from an active FHIR window",
     )
     parser.add_argument(
+        "--ingestion",
+        action="store_true",
+        help="Generate one real encounter through the administrator UI and verify evidence playback",
+    )
+    parser.add_argument(
+        "--no-patient-pagination",
+        action="store_true",
+        help="Diagnostic subset only: skip pagination while investigating a separate pipeline",
+    )
+    parser.add_argument(
         "--browser-error-target",
         help="Verify categorical delivery to an existing explicit Sentry org/project",
     )
     args = parser.parse_args()
+    if args.ingestion and not args.browser:
+        parser.error("--ingestion requires --browser")
     if args.browser_error_target and not args.browser:
         parser.error("--browser-error-target requires --browser")
     session = boto3.Session(profile_name="default", region_name="us-east-1")
@@ -73,6 +85,7 @@ def main() -> int:
         "status": "FAIL",
         "verified_at": datetime.now(UTC).isoformat(),
         "web_trace_verified": False,
+        "patient_pagination_excluded_for_diagnostic": args.no_patient_pagination,
     }
     stage, username, pool = "preflight", "", ""
     state = Path(".phase1-api/web-probe-cleanup.json")
@@ -158,7 +171,9 @@ def main() -> int:
                 UserPoolId=pool, Username=username, Password=password, Permanent=True
             )
             cognito.admin_add_user_to_group(
-                UserPoolId=pool, Username=username, GroupName="PHYSICIAN"
+                UserPoolId=pool,
+                Username=username,
+                GroupName="TENANT_ADMIN" if args.ingestion else "PHYSICIAN",
             )
             if args.browser:
                 stage = "browser_login_button"
@@ -187,11 +202,9 @@ window.__cspViolations.push(event.effectiveDirective);
                         'button[name="signInSubmitButton"]:visible, input[name="signInSubmitButton"]:visible'
                     ).first.click()
                     browser_page.wait_for_url(origin + "/worklist", timeout=60000)
-                    browser_page.get_by_role(
-                        "heading", name="No encounters in this view"
-                    ).wait_for(timeout=60000)
+                    browser_page.locator(".worklist-panel").wait_for(timeout=60000)
                     report["actual_browser_login_button"] = True
-                    if args.active_fhir:
+                    if args.active_fhir and not args.no_patient_pagination:
                         stage = "browser_patient_pagination"
                         browser_page.goto(
                             origin + "/patients", wait_until="networkidle"
@@ -206,7 +219,7 @@ window.__cspViolations.push(event.effectiveDirective);
                         ).first.inner_text()
                         browser_page.get_by_role("button", name="Next patients").click()
                         expect(browser_page.locator(".pagination-range")).to_have_text(
-                            re.compile(r"^21–40(?: of [0-9]+)?$"),
+                            re.compile(r"^21\u201340(?: of [0-9]+)?$"),
                             timeout=60000,
                         )
                         if (
@@ -220,7 +233,7 @@ window.__cspViolations.push(event.effectiveDirective);
                             "button", name="Previous patients"
                         ).click()
                         expect(browser_page.locator(".pagination-range")).to_have_text(
-                            re.compile(r"^1–20(?: of [0-9]+)?$"),
+                            re.compile(r"^1\u201320(?: of [0-9]+)?$"),
                             timeout=60000,
                         )
                         if (
@@ -242,6 +255,13 @@ window.__cspViolations.push(event.effectiveDirective);
                             "reason": "OPERATOR_DIAGNOSTIC_SUBSET",
                         }
                     )
+                    if args.ingestion:
+                        stage = "browser_live_ingestion"
+                        from web_ingestion_probe import verify_ingestion
+
+                        report["live_ingestion"] = verify_ingestion(
+                            browser_page, origin
+                        )
                     if args.browser_error_target:
                         from browser_sentry_probe import verify_browser_reporting
 
@@ -343,8 +363,11 @@ window.__cspViolations.push(event.effectiveDirective);
                 or urlsplit(str(result.url)).path != "/worklist"
             ):
                 raise RuntimeError("Hosted authorization-code exchange failed")
-            # Actual empty data is expected; no synthetic encounter results are injected.
-            if "No encounters in this view" not in result.text:
+            # Both genuinely empty and populated Worklists are valid; no rows are injected.
+            if (
+                "No encounters in this view" not in result.text
+                and "Encounter worklist" not in result.text
+            ):
                 raise RuntimeError("Actual Worklist read did not complete")
             report["real_code_pkce_sign_in"] = True
             report["worklist_status"] = result.status_code

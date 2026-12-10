@@ -28,6 +28,8 @@ import {
 } from "aws-cdk-lib/aws-rds";
 import { PolicyStatement, ServicePrincipal } from "aws-cdk-lib/aws-iam";
 import { CfnPolicyStore, CfnPolicy } from "aws-cdk-lib/aws-verifiedpermissions";
+import { Rule, RuleTargetInput, Schedule } from "aws-cdk-lib/aws-events";
+import { LambdaFunction } from "aws-cdk-lib/aws-events-targets";
 import { Construct } from "constructs";
 import { CfnSecret, Secret } from "aws-cdk-lib/aws-secretsmanager";
 
@@ -38,6 +40,12 @@ interface WorklistProps extends StackProps {
   tenantId: string;
   fhir?: { endpoint: string; arn: string; expiresAt: string; keyArn: string };
   traceExport?: boolean;
+  ingestion?: {
+    workflowArn: string;
+    secretArn: string;
+    inputBucket: string;
+    keyArn: string;
+  };
   fhirExpiresAt?: string;
   errorReporting?: boolean;
   release?: string;
@@ -135,6 +143,20 @@ export class CellWorklist extends Stack {
               },
             },
             actions: {
+              ReadEncounter: {
+                appliesTo: {
+                  principalTypes: ["User"],
+                  resourceTypes: ["Tenant"],
+                  context: { type: "Record", attributes: {} },
+                },
+              },
+              GenerateEncounter: {
+                appliesTo: {
+                  principalTypes: ["User"],
+                  resourceTypes: ["Tenant"],
+                  context: { type: "Record", attributes: {} },
+                },
+              },
               ListEncounters: {
                 appliesTo: {
                   principalTypes: ["User"],
@@ -202,6 +224,24 @@ export class CellWorklist extends Stack {
         },
       },
     });
+    new CfnPolicy(this, "ReadEncounter", {
+      policyStoreId: store.attrPolicyStoreId,
+      definition: {
+        static: {
+          statement:
+            'permit(principal is VeriMed::User, action == VeriMed::Action::"ReadEncounter", resource is VeriMed::Tenant) when { principal.tenant == resource.tenant && principal.roles.containsAny(["PHYSICIAN","PHARMACIST","CODER","AUDITOR","TENANT_ADMIN"]) };',
+        },
+      },
+    });
+    new CfnPolicy(this, "GenerateEncounter", {
+      policyStoreId: store.attrPolicyStoreId,
+      definition: {
+        static: {
+          statement:
+            'permit(principal is VeriMed::User, action == VeriMed::Action::"GenerateEncounter", resource is VeriMed::Tenant) when { principal.tenant == resource.tenant && principal.roles.contains("TENANT_ADMIN") };',
+        },
+      },
+    });
     const apiLogs = new LogGroup(this, "ApiLogs", {
       retention: RetentionDays.ONE_MONTH,
       encryptionKey: key,
@@ -222,6 +262,15 @@ export class CellWorklist extends Stack {
         TENANT_ID: props.tenantId,
         COGNITO_CLIENT_ID: props.clientId,
         VERIMED_ENV: "dev",
+        ...(props.ingestion
+          ? {
+              SIMULATOR_DATABASE_SECRET_ARN: props.ingestion.secretArn,
+              INGESTION_WORKFLOW_ARN: props.ingestion.workflowArn,
+              INGESTION_BUCKET: props.ingestion.inputBucket,
+              INGESTION_KEY_ARN: props.ingestion.keyArn,
+              CELL_ACCOUNT: this.account,
+            }
+          : {}),
         VERIMED_TRACE_EXPORTER: props.traceExport ? "aws" : "console",
         ...(props.fhir
           ? {
@@ -233,6 +282,55 @@ export class CellWorklist extends Stack {
             : {}),
       },
     });
+    if (props.ingestion) {
+      Secret.fromSecretCompleteArn(
+        this,
+        "AdmissionSecret",
+        props.ingestion.secretArn,
+      ).grantRead(api);
+      api.addToRolePolicy(
+        new PolicyStatement({
+          actions: ["kms:Decrypt"],
+          resources: [props.ingestion.keyArn],
+        }),
+      );
+      api.addToRolePolicy(
+        new PolicyStatement({
+          actions: ["states:StartExecution"],
+          resources: [props.ingestion.workflowArn],
+        }),
+      );
+      api.addToRolePolicy(
+        new PolicyStatement({
+          actions: ["states:DescribeExecution"],
+          resources: [
+            props.ingestion.workflowArn.replace(
+              ":stateMachine:",
+              ":execution:",
+            ) + ":ingest-*",
+          ],
+        }),
+      );
+      api.addToRolePolicy(
+        new PolicyStatement({
+          actions: ["s3:GetObject", "s3:GetObjectVersion"],
+          resources: [
+            `arn:aws:s3:::${props.ingestion.inputBucket}/input/${props.tenantId}/*`,
+          ],
+        }),
+      );
+      new Rule(this, "IngestionOutbox", {
+        schedule: Schedule.rate(Duration.minutes(15)),
+        targets: [
+          new LambdaFunction(api, {
+            event: RuleTargetInput.fromObject({
+              source: "verimed.ingestion.outbox",
+            }),
+            retryAttempts: 2,
+          }),
+        ],
+      });
+    }
     if (props.errorReporting) {
       if (!props.release || !/^[0-9a-f]{40}$/.test(props.release))
         throw new Error("Error reporting requires the exact source commit SHA");
@@ -338,6 +436,13 @@ export class CellWorklist extends Stack {
     });
     for (const path of [
       "/v1/encounters",
+      ...(props.ingestion
+        ? [
+            "/v1/encounters/{encounter_id}",
+            "/v1/encounters/{encounter_id}/audio",
+            "/v1/ingestion/{run_id}",
+          ]
+        : []),
       "/v1/patients",
       "/v1/health",
       "/v1/openapi.json",
@@ -348,6 +453,23 @@ export class CellWorklist extends Stack {
         target: `integrations/${integration.ref}`,
         authorizationType: "JWT",
         authorizerId: jwt.ref,
+      });
+    }
+    if (props.ingestion) {
+      new CfnRoute(this, "GenerateRoute", {
+        apiId: http.ref,
+        routeKey: "POST /v1/simulator/encounters",
+        target: `integrations/${integration.ref}`,
+        authorizationType: "JWT",
+        authorizerId: jwt.ref,
+      });
+      api.addPermission("GatewayGenerateInvoke", {
+        principal: new ServicePrincipal("apigateway.amazonaws.com"),
+        sourceArn: this.formatArn({
+          service: "execute-api",
+          resource: http.ref,
+          resourceName: "*/POST/v1/simulator/encounters",
+        }),
       });
     }
     new CfnStage(this, "Stage", {

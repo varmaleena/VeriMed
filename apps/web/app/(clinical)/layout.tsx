@@ -1,4 +1,5 @@
 import { signOut } from "../../auth";
+import Link from "next/link";
 import { requireSession } from "../../lib/session";
 import { ClinicalNavigation } from "./navigation";
 import { BrowserErrorReporting } from "./error-reporting";
@@ -19,7 +20,9 @@ export default async function ClinicalLayout({
         Skip to content
       </a>
       <header>
-        <span className="brand">ChartVigil</span>
+        <Link href="/" className="brand" aria-label="ChartVigil home">
+          ∥ ChartVigil
+        </Link>
         <span className="tenant">{tenant}</span>
         <span className="identity">
           {session.user.name ?? "Hospital account"}
@@ -34,7 +37,12 @@ export default async function ClinicalLayout({
         </form>
       </header>
       <aside>
-        <ClinicalNavigation />
+        <div>
+          <p className="nav-label">Clinical workspace</p>
+          <ClinicalNavigation
+            administrator={session.user.roles.includes("TENANT_ADMIN")}
+          />
+        </div>
         <p className="caption">
           HIPAA-aligned design,
           <br />

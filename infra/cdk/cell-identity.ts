@@ -9,6 +9,7 @@ import {
 } from "aws-cdk-lib";
 import {
   CfnUserPoolGroup,
+  CfnUserPoolUICustomizationAttachment,
   Mfa,
   OAuthScope,
   UserPool,
@@ -101,6 +102,27 @@ export class CellIdentity extends Stack {
         domainPrefix: `verimed-dev-${this.account}-${Names.uniqueId(this).toLowerCase().slice(-8)}`,
       },
     });
+    // Hosted UI classic supports only the documented customizable CSS selectors.
+    // https://docs.aws.amazon.com/cognito/latest/developerguide/hosted-ui-classic-branding.html
+    const branding = new CfnUserPoolUICustomizationAttachment(
+      this,
+      "LoginBranding",
+      {
+        userPoolId: pool.userPoolId,
+        clientId: client.userPoolClientId,
+        css: [
+          ".background-customizable { background-color: #f5f4f1; }",
+          ".banner-customizable { padding: 28px 0; background-color: #fdfcfa; }",
+          ".label-customizable { color: #151514; font-weight: 500; }",
+          ".legalText-customizable { color: #686761; font-size: 12px; }",
+          ".submitButton-customizable { color: #ffffff; background-color: #151514; height: 44px; font-size: 14px; }",
+          ".submitButton-customizable:hover { color: #ffffff; background-color: #363633; }",
+          ".inputField-customizable { color: #151514; background-color: #fdfcfa; border: 1px solid #b5b2a9; border-radius: 8px; height: 44px; }",
+          ".inputField-customizable:focus { border-color: #151514; outline: 2px solid #151514; }",
+        ].join("\n"),
+      },
+    );
+    branding.node.addDependency(domain);
     for (const role of [
       "PHYSICIAN",
       "PHARMACIST",

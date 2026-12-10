@@ -45,6 +45,19 @@ NAMES = frozenset(
         "database.mutation.acquire",
         "database.mutation.complete",
         "operations.telemetry.self_test",
+        "api.simulator.generate",
+        "api.ingestion.status",
+        "api.encounters.evidence",
+        "api.encounters.audio",
+        "ingestion.evidence.persist",
+        "ingestion.worker.task",
+        "simulator.model.generate",
+        "simulator.audio.render",
+        "simulator.fhir.context",
+        "ingestion.scribe.normalize",
+        "ingestion.healthscribe.start",
+        "ingestion.healthscribe.status",
+        "ingestion.scribe.output.read",
     }
 )
 

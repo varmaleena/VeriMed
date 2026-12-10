@@ -21,3 +21,4 @@ dist/
 
 .phase1-fhir/
 .build-synthea/
+.phase2-ingestion/

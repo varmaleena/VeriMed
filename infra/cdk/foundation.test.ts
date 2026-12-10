@@ -7,6 +7,127 @@ import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
 import { CksIngress } from "./cks-ingress";
 import { HubCKS } from "./hub-cks";
 import { CellCksAccess } from "./cell-cks-access";
+import { CellIngestion } from "./cell-ingestion";
+import { CellIngestionAssets } from "./cell-ingestion-assets";
+import { CellGeneratorModels } from "./cell-generator-models";
+
+test("Generator models are deployment-selected with a versioned identifier guardrail", () => {
+  const app = new App();
+  const props = {
+    stage: "dev",
+    tenant: "a",
+    sourceProfileArn:
+      "arn:aws:bedrock:us-east-1:111111111111:inference-profile/unit-source",
+    env: { account: "111111111111", region: "us-east-1" },
+  };
+  const stack = new CellGeneratorModels(app, "GeneratorModels", props);
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties("AWS::Bedrock::ApplicationInferenceProfile", {
+    ModelSource: { CopyFrom: props.sourceProfileArn },
+    Tags: Match.arrayWith([{ Key: "ModelAlias", Value: "MODEL_FAST_ID" }]),
+  });
+  template.hasResourceProperties("AWS::Bedrock::Guardrail", {
+    SensitiveInformationPolicyConfig: {
+      PiiEntitiesConfig: Match.arrayWith([
+        { Type: "NAME", Action: "BLOCK" },
+        { Type: "EMAIL", Action: "BLOCK" },
+      ]),
+    },
+  });
+  template.resourceCountIs("AWS::Bedrock::GuardrailVersion", 1);
+  template.resourceCountIs("AWS::Lambda::Function", 0);
+  template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  app.synth();
+  throws(
+    () =>
+      new CellGeneratorModels(new App(), "WrongSource", {
+        ...props,
+        sourceProfileArn: props.sourceProfileArn.replace(
+          "111111111111",
+          "222222222222",
+        ),
+      }),
+  );
+});
+
+test("Ingestion evidence is encrypted, versioned, immutable on upload and tenant-job scoped", () => {
+  const app = new App();
+  const props = {
+    stage: "dev",
+    tenant: "a",
+    tenantId: "00000000-0000-0000-0000-000000000001",
+    keyArn:
+      "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000001",
+    env: { account: "111111111111", region: "us-east-1" },
+  };
+  const stack = new CellIngestionAssets(app, "IngestionEvidence", props);
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties("AWS::S3::Bucket", {
+    VersioningConfiguration: { Status: "Enabled" },
+    BucketEncryption: {
+      ServerSideEncryptionConfiguration: Match.arrayWith([
+        Match.objectLike({
+          ServerSideEncryptionByDefault: {
+            SSEAlgorithm: "aws:kms",
+            KMSMasterKeyID: props.keyArn,
+          },
+        }),
+      ]),
+    },
+    LoggingConfiguration: Match.anyValue(),
+  });
+  template.hasResourceProperties("AWS::S3::BucketPolicy", {
+    PolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Effect: "Deny",
+          Action: "s3:PutObject",
+          Condition: {
+            Null: { "s3:if-none-match": "true" },
+            Bool: { "s3:ObjectCreationOperation": "true" },
+          },
+        }),
+      ]),
+    },
+  });
+  template.hasResourceProperties("AWS::IAM::Role", {
+    AssumeRolePolicyDocument: {
+      Statement: Match.arrayWith([
+        Match.objectLike({
+          Principal: { Service: "transcribe.amazonaws.com" },
+          Condition: {
+            StringEquals: { "aws:SourceAccount": "111111111111" },
+            ArnLike: {
+              "aws:SourceArn": {
+                "Fn::Join": [
+                  "",
+                  [
+                    "arn:",
+                    { Ref: "AWS::Partition" },
+                    ":transcribe:us-east-1:111111111111:*",
+                  ],
+                ],
+              },
+            },
+          },
+        }),
+      ]),
+    },
+  });
+  template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  template.resourceCountIs("AWS::Lambda::Function", 0);
+  template.resourceCountIs("AWS::KMS::Key", 0);
+  app.synth();
+  throws(
+    () =>
+      new CellIngestionAssets(new App(), "WrongKey", {
+        ...props,
+        keyArn: props.keyArn.replace("111111111111", "222222222222"),
+      }),
+  );
+});
 
 test("Same-account hub hosting requires the explicit development exception", () => {
   verifyHubTopology("dev", "111111111111", "111111111111", true);
@@ -531,6 +652,23 @@ test("Worklist database is private, encrypted and can auto-pause, and routes req
       fhirExpiresAt: "2020-01-01T00:00:00Z",
     }),
   );
+  const policyStore = Object.values(
+    template.findResources("AWS::VerifiedPermissions::PolicyStore"),
+  )[0];
+  const actionNames = Object.keys(
+    JSON.parse(policyStore.Properties.Schema.CedarJson).VeriMed.actions,
+  );
+  for (const policy of Object.values(
+    template.findResources("AWS::VerifiedPermissions::Policy"),
+  )) {
+    const statement = policy.Properties.Definition.Static.Statement as string;
+    for (const match of statement.matchAll(/VeriMed::Action::"([A-Za-z]+)"/g))
+      ok(
+        actionNames.includes(match[1]),
+        `Policy action ${match[1]} must exist in the strict Cedar schema`,
+      );
+  }
+
   template.resourceCountIs("AWS::EC2::NatGateway", 0);
   template.hasResourceProperties("AWS::Lambda::Function", {
     Handler: "app.main.handler",
@@ -1115,3 +1253,47 @@ function assertVpcRolesHaveEniPermissions(
     ok(eni.Resource === "*");
   }
 }
+
+test("Ingestion callback pipeline keeps payloads out of logs and separates admission credentials", () => {
+  const app = new App();
+  const stack = new CellIngestion(app, "IngestionRuntime", {
+    bundle: __dirname,
+    tenantId: "00000000-0000-0000-0000-000000000001",
+    clusterArn: "arn:aws:rds:us-east-1:111111111111:cluster:unit",
+    keyArn:
+      "arn:aws:kms:us-east-1:111111111111:key/00000000-0000-0000-0000-000000000001",
+    inputBucket: "unit-input",
+    outputBucket: "unit-output",
+    scribeRoleArn: "arn:aws:iam::111111111111:role/unit-scribe",
+    modelArn:
+      "arn:aws:bedrock:us-east-1:111111111111:application-inference-profile/unit",
+    modelResourceArns: ["arn:aws:bedrock:us-east-1::foundation-model/unit"],
+    guardrailArn: "arn:aws:bedrock:us-east-1:111111111111:guardrail/unit",
+    guardrailId: "unit",
+    guardrailVersion: "1",
+    fhirEndpoint:
+      "https://healthlake.us-east-1.amazonaws.com/datastore/00000000000000000000000000000001/r4/",
+    fhirArn:
+      "arn:aws:healthlake:us-east-1:111111111111:datastore/fhir/00000000000000000000000000000001",
+    fhirExpiresAt: "2026-12-11T12:00:00Z",
+    env: { account: "111111111111", region: "us-east-1" },
+  });
+  Validations.of(app).addPlugins(new AwsSolutionsChecks(app));
+  const template = Template.fromStack(stack);
+  template.hasResourceProperties("AWS::StepFunctions::StateMachine", {
+    LoggingConfiguration: {
+      IncludeExecutionData: false,
+      Level: "ERROR",
+      Destinations: Match.anyValue(),
+    },
+  });
+  template.resourceCountIs("AWS::SecretsManager::Secret", 2);
+  template.resourceCountIs("AWS::EC2::NatGateway", 0);
+  template.hasResourceProperties("AWS::Lambda::Function", {
+    ReservedConcurrentExecutions: 3,
+  });
+  template.hasResourceProperties("AWS::DynamoDB::Table", {
+    TimeToLiveSpecification: { AttributeName: "expires", Enabled: true },
+  });
+  app.synth();
+});
