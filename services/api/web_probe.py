@@ -219,7 +219,7 @@ window.__cspViolations.push(event.effectiveDirective);
                         ).first.inner_text()
                         browser_page.get_by_role("button", name="Next patients").click()
                         expect(browser_page.locator(".pagination-range")).to_have_text(
-                            re.compile(r"^21Ã¢â‚¬â€œ40(?: of [0-9]+)?$"),
+                            re.compile(r"^21\u201340(?: of [0-9]+)?$"),
                             timeout=60000,
                         )
                         if (
@@ -233,7 +233,7 @@ window.__cspViolations.push(event.effectiveDirective);
                             "button", name="Previous patients"
                         ).click()
                         expect(browser_page.locator(".pagination-range")).to_have_text(
-                            re.compile(r"^1Ã¢â‚¬â€œ20(?: of [0-9]+)?$"),
+                            re.compile(r"^1\u201320(?: of [0-9]+)?$"),
                             timeout=60000,
                         )
                         if (

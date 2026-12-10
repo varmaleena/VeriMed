@@ -21,7 +21,7 @@ export default async function ClinicalLayout({
       </a>
       <header>
         <Link href="/" className="brand" aria-label="ChartVigil home">
-          âˆ¥ ChartVigil
+          ∥ ChartVigil
         </Link>
         <span className="tenant">{tenant}</span>
         <span className="identity">

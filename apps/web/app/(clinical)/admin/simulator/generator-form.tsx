@@ -89,18 +89,18 @@ export function GeneratorForm({
             <option value="">Select a patient</option>
             {patients.map((patient) => (
               <option value={patient.id} key={patient.id}>
-                {patient.display_token} Â·{" "}
-                {patient.birth_year ?? "Year not recorded"} Â·{" "}
+                {patient.display_token} ·{" "}
+                {patient.birth_year ?? "Year not recorded"} ·{" "}
                 {patient.sex ?? "Sex not recorded"}
               </option>
             ))}
           </select>
           <p className="caption">
-            Organic mode Â· Chart-informed dialogue â†’ Polly â†’ HealthScribe
-            â†’ source evidence. Clinical audit has not run.
+            Organic mode · Chart-informed dialogue → Polly → HealthScribe →
+            source evidence. Clinical audit has not run.
           </p>
           <button type="submit" disabled={pending || patients.length === 0}>
-            {pending ? "Submitting encounterâ€¦" : "Generate encounter â†—"}
+            {pending ? "Submitting encounter…" : "Generate encounter ↗"}
           </button>
           {state.error && <p role="alert">{state.error}</p>}
         </form>
@@ -122,7 +122,7 @@ export function GeneratorForm({
                 aria-current={index === active ? "step" : undefined}
               >
                 <span aria-hidden="true">
-                  {index < active ? "âœ“" : String(index + 1).padStart(2, "0")}
+                  {index < active ? "✓" : String(index + 1).padStart(2, "0")}
                 </span>
                 <div>
                   {label}
@@ -150,7 +150,7 @@ export function GeneratorForm({
           )}
           {run?.stage === "READY" && (
             <Link className="route-link" href={`/encounters/${state.runId}`}>
-              Open encounter â†—
+              Open encounter ↗
             </Link>
           )}
           <p className="caption generation-receipt">

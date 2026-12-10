@@ -103,7 +103,7 @@ export default async function Worklist({
                       </Link>
                     </td>
                     <td>
-                      {item.birth_year ?? "â€”"} / {item.sex ?? "â€”"}
+                      {item.birth_year ?? "—"} / {item.sex ?? "—"}
                     </td>
                     <td>
                       <time dateTime={item.started_at}>
