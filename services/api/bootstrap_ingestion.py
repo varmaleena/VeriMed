@@ -77,11 +77,7 @@ def main() -> None:
             client.execute_statement(
                 **connection,
                 transactionId=tx,
-                sql="ALTER ROLE "
-                + username
-                + " WITH NOSUPERUSER NOBYPASSRLS NOINHERIT PASSWORD '"
-                + password
-                + "'",
+                sql="ALTER ROLE " + username + " PASSWORD '" + password + "'",
             )
             # nosemgrep: python.lang.security.audit.formatted-sql-query.formatted-sql-query
             client.execute_statement(

@@ -1,0 +1,6 @@
+{
+  "status": "BOOTSTRAPPED_NOT_YET_VERIFIED",
+  "applied_revisions": [],
+  "separate_admission_and_worker_credentials": true,
+  "runtime_admin_credentials": false
+}

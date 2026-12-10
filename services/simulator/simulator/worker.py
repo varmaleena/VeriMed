@@ -299,13 +299,14 @@ class Runtime:
         }
 
     def reconcile(self) -> dict[str, int]:
-        self.db.expire()
         db = self.session.client("dynamodb", config=CONFIG)
         states = self.session.client("stepfunctions", config=CONFIG)
         page = db.scan(
             TableName=os.environ["CALLBACK_TABLE"], Limit=50, ConsistentRead=True
         )
         completed = 0
+        if page.get("Items"):
+            self.db.expire()
         for item in page.get("Items", []):
             run_id = UUID(item["run_id"]["S"])
             binding = self.binding(run_id)

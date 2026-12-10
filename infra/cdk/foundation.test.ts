@@ -652,6 +652,23 @@ test("Worklist database is private, encrypted and can auto-pause, and routes req
       fhirExpiresAt: "2020-01-01T00:00:00Z",
     }),
   );
+  const policyStore = Object.values(
+    template.findResources("AWS::VerifiedPermissions::PolicyStore"),
+  )[0];
+  const actionNames = Object.keys(
+    JSON.parse(policyStore.Properties.Schema.CedarJson).VeriMed.actions,
+  );
+  for (const policy of Object.values(
+    template.findResources("AWS::VerifiedPermissions::Policy"),
+  )) {
+    const statement = policy.Properties.Definition.Static.Statement as string;
+    for (const match of statement.matchAll(/VeriMed::Action::"([A-Za-z]+)"/g))
+      ok(
+        actionNames.includes(match[1]),
+        `Policy action ${match[1]} must exist in the strict Cedar schema`,
+      );
+  }
+
   template.resourceCountIs("AWS::EC2::NatGateway", 0);
   template.hasResourceProperties("AWS::Lambda::Function", {
     Handler: "app.main.handler",

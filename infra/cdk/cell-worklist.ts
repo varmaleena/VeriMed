@@ -143,6 +143,20 @@ export class CellWorklist extends Stack {
               },
             },
             actions: {
+              ReadEncounter: {
+                appliesTo: {
+                  principalTypes: ["User"],
+                  resourceTypes: ["Tenant"],
+                  context: { type: "Record", attributes: {} },
+                },
+              },
+              GenerateEncounter: {
+                appliesTo: {
+                  principalTypes: ["User"],
+                  resourceTypes: ["Tenant"],
+                  context: { type: "Record", attributes: {} },
+                },
+              },
               ListEncounters: {
                 appliesTo: {
                   principalTypes: ["User"],
@@ -306,7 +320,7 @@ export class CellWorklist extends Stack {
         }),
       );
       new Rule(this, "IngestionOutbox", {
-        schedule: Schedule.rate(Duration.minutes(1)),
+        schedule: Schedule.rate(Duration.minutes(15)),
         targets: [
           new LambdaFunction(api, {
             event: RuleTargetInput.fromObject({

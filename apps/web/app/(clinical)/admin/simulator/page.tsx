@@ -3,7 +3,19 @@ import { redirect } from "next/navigation";
 import { requireSession } from "../../../../lib/session";
 import { readPatients } from "../../../../lib/patients";
 import { GeneratorForm } from "./generator-form";
-export default async function Simulator() {
+export default async function Simulator({
+  searchParams,
+}: {
+  searchParams: Promise<{ run?: string }>;
+}) {
+  const query = await searchParams;
+  const initialRunId =
+    query.run &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(
+      query.run,
+    )
+      ? query.run
+      : undefined;
   const session = await requireSession();
   if (!session.user.roles.includes("TENANT_ADMIN")) redirect("/worklist");
   const patients = await readPatients();
@@ -27,7 +39,11 @@ export default async function Simulator() {
           </p>
         </section>
       ) : (
-        <GeneratorForm patients={patients.items} requestKey={randomUUID()} />
+        <GeneratorForm
+          patients={patients.items}
+          requestKey={randomUUID()}
+          initialRunId={initialRunId}
+        />
       )}
       <p className="caption simulator-cost">
         Usage is metered. Two active encounters and twenty requests per day are

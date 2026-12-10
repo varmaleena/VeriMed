@@ -53,7 +53,11 @@ def main() -> None:
     def outputs(name: str) -> dict[str, str]:
         stack = cf.describe_stacks(StackName=name)["Stacks"][0]
         tags = {i["Key"]: i["Value"] for i in stack["Tags"]}
-        if stack["StackStatus"] not in {"CREATE_COMPLETE", "UPDATE_COMPLETE"} or any(
+        if stack["StackStatus"] not in {
+            "CREATE_COMPLETE",
+            "UPDATE_COMPLETE",
+            "UPDATE_ROLLBACK_COMPLETE",
+        } or any(
             tags.get(k) != v
             for k, v in {"Project": "verimed", "Tenant": "a", "Env": "dev"}.items()
         ):
