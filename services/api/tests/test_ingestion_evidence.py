@@ -135,3 +135,37 @@ def test_admission_disallows_unsupported_modes_and_identifier_urls() -> None:
     ]:
         with pytest.raises(ValidationError):
             GenerateRequest.model_validate(value)
+
+
+def test_status_accepts_postgresql_timestamp_text_and_returns_aware_datetimes() -> None:
+    class Dates(Database):
+        def execute_statement(self, **kwargs: Any) -> dict[str, str]:
+            if kwargs["sql"].startswith("SELECT id::text,stage,mode,created_at"):
+                import json
+
+                return {
+                    "formattedRecords": json.dumps(
+                        [
+                            {
+                                "id": str(UUID(int=1)),
+                                "stage": "PLANNING",
+                                "mode": "organic",
+                                "created_at": "2026-12-10 17:00:00.123+00",
+                                "updated_at": "2026-12-10 17:00:00.123+00",
+                                "failure_reason": None,
+                                "usage": {},
+                            }
+                        ]
+                    )
+                }
+            return super().execute_statement(**kwargs)
+
+    store = JobStore(
+        Dates(),
+        {"resourceArn": "unit", "secretArn": "unit"},
+        UUID(int=1),
+        "verimed_api",
+    )
+    result = store.status(UUID(int=1))
+    assert result and result.created_at.utcoffset() is not None
+    assert "2026-12-10T17:00:00.123000Z" in result.model_dump_json()

@@ -58,6 +58,7 @@ def read_workspace(store: JobStore, encounter_id: UUID) -> WorkspaceModel | None
             "SELECT turn_id::text,word_index,text,start_ms,end_ms,confidence,alternatives FROM transcript_words WHERE transcript_id=CAST(:id AS uuid) ORDER BY word_index",
             id=row["transcript_id"],
         )
+    row["started_at"] = datetime.fromisoformat(row["started_at"])
     source_ids = row["metadata"].get("source_segment_ids", [])
     if len(source_ids) != len(turns):
         raise EvidenceUnavailable("INCOMPLETE_SOURCE_ALIGNMENT")

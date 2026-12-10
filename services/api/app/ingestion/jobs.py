@@ -164,7 +164,12 @@ class JobStore:
                 "SELECT id::text,stage,mode,created_at::text,updated_at::text,failure_reason,usage FROM ingestion_runs WHERE id=CAST(:run AS uuid)",
                 run=run_id,
             )
-        return RunStatus.model_validate(rows[0]) if rows else None
+        if not rows:
+            return None
+        value = rows[0]
+        value["created_at"] = datetime.fromisoformat(value["created_at"])
+        value["updated_at"] = datetime.fromisoformat(value["updated_at"])
+        return RunStatus.model_validate(value)
 
     def update(
         self,

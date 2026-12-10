@@ -66,6 +66,11 @@ def main() -> int:
         help="Generate one real encounter through the administrator UI and verify evidence playback",
     )
     parser.add_argument(
+        "--no-patient-pagination",
+        action="store_true",
+        help="Diagnostic subset only: skip pagination while investigating a separate pipeline",
+    )
+    parser.add_argument(
         "--browser-error-target",
         help="Verify categorical delivery to an existing explicit Sentry org/project",
     )
@@ -80,6 +85,7 @@ def main() -> int:
         "status": "FAIL",
         "verified_at": datetime.now(UTC).isoformat(),
         "web_trace_verified": False,
+        "patient_pagination_excluded_for_diagnostic": args.no_patient_pagination,
     }
     stage, username, pool = "preflight", "", ""
     state = Path(".phase1-api/web-probe-cleanup.json")
@@ -198,7 +204,7 @@ window.__cspViolations.push(event.effectiveDirective);
                     browser_page.wait_for_url(origin + "/worklist", timeout=60000)
                     browser_page.locator(".worklist-panel").wait_for(timeout=60000)
                     report["actual_browser_login_button"] = True
-                    if args.active_fhir:
+                    if args.active_fhir and not args.no_patient_pagination:
                         stage = "browser_patient_pagination"
                         browser_page.goto(
                             origin + "/patients", wait_until="networkidle"
@@ -213,7 +219,7 @@ window.__cspViolations.push(event.effectiveDirective);
                         ).first.inner_text()
                         browser_page.get_by_role("button", name="Next patients").click()
                         expect(browser_page.locator(".pagination-range")).to_have_text(
-                            re.compile(r"^21â€“40(?: of [0-9]+)?$"),
+                            re.compile(r"^21Ã¢â‚¬â€œ40(?: of [0-9]+)?$"),
                             timeout=60000,
                         )
                         if (
@@ -227,7 +233,7 @@ window.__cspViolations.push(event.effectiveDirective);
                             "button", name="Previous patients"
                         ).click()
                         expect(browser_page.locator(".pagination-range")).to_have_text(
-                            re.compile(r"^1â€“20(?: of [0-9]+)?$"),
+                            re.compile(r"^1Ã¢â‚¬â€œ20(?: of [0-9]+)?$"),
                             timeout=60000,
                         )
                         if (
