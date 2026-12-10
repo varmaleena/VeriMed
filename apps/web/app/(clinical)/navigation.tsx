@@ -2,7 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export function ClinicalNavigation() {
+export function ClinicalNavigation({
+  administrator = false,
+}: {
+  administrator?: boolean;
+}) {
   const pathname = usePathname();
   return (
     <nav aria-label="Clinical navigation">
@@ -40,6 +44,14 @@ export function ClinicalNavigation() {
         </svg>
         Patients
       </Link>
+      {administrator && (
+        <Link
+          href="/admin/simulator"
+          aria-current={pathname === "/admin/simulator" ? "page" : undefined}
+        >
+          <span aria-hidden="true">↗</span> Live simulator
+        </Link>
+      )}
       <Link
         href="/settings"
         aria-current={pathname === "/settings" ? "page" : undefined}

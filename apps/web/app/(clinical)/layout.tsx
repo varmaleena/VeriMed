@@ -21,7 +21,7 @@ export default async function ClinicalLayout({
       </a>
       <header>
         <Link href="/" className="brand" aria-label="ChartVigil home">
-          ∥ ChartVigil
+          âˆ¥ ChartVigil
         </Link>
         <span className="tenant">{tenant}</span>
         <span className="identity">
@@ -39,7 +39,9 @@ export default async function ClinicalLayout({
       <aside>
         <div>
           <p className="nav-label">Clinical workspace</p>
-          <ClinicalNavigation />
+          <ClinicalNavigation
+            administrator={session.user.roles.includes("TENANT_ADMIN")}
+          />
         </div>
         <p className="caption">
           HIPAA-aligned design,

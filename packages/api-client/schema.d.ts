@@ -55,10 +55,105 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/simulator/encounters": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Generate Encounter */
+    post: operations["generate_encounter_simulator_encounters_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/ingestion/{run_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Ingestion Status */
+    get: operations["ingestion_status_ingestion__run_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/encounters/{encounter_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Encounter Evidence */
+    get: operations["encounter_evidence_encounters__encounter_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/encounters/{encounter_id}/audio": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Encounter Audio */
+    get: operations["encounter_audio_encounters__encounter_id__audio_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    /** Alternative */
+    Alternative: {
+      /** Text */
+      text: string;
+      /** Confidence */
+      confidence: number | null;
+    };
+    /** DraftEvidence */
+    DraftEvidence: {
+      /** Char Start */
+      char_start: number;
+      /** Char End */
+      char_end: number;
+      /** Source Segment Ids */
+      source_segment_ids: string[];
+      /** References Resolved */
+      references_resolved: boolean;
+    };
+    /** DraftSection */
+    DraftSection: {
+      /** Name */
+      name: string;
+      /** Char Start */
+      char_start: number;
+      /** Char End */
+      char_end: number;
+    };
     /** Encounter */
     Encounter: {
       /**
@@ -100,10 +195,39 @@ export interface components {
       /** Has More */
       has_more: boolean;
     };
+    /** GenerateRequest */
+    GenerateRequest: {
+      /** Patient Id */
+      patient_id: string;
+      /**
+       * Mode
+       * @default organic
+       * @constant
+       */
+      mode: "organic";
+    };
     /** HTTPValidationError */
     HTTPValidationError: {
       /** Detail */
       detail?: components["schemas"]["ValidationError"][];
+    };
+    /** MutationReceipt */
+    MutationReceipt: {
+      /**
+       * Operation Id
+       * Format: uuid
+       */
+      operation_id: string;
+      /**
+       * Resource Id
+       * Format: uuid
+       */
+      resource_id: string;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "ACCEPTED" | "COMPLETED";
     };
     /** PatientPage */
     PatientPage: {
@@ -132,6 +256,71 @@ export interface components {
       /** Sex */
       sex: string | null;
     };
+    /** RunStatus */
+    RunStatus: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Stage
+       * @enum {string}
+       */
+      stage:
+        | "PLANNING"
+        | "DIALOGUE"
+        | "AUDIO"
+        | "SCRIBE"
+        | "NORMALIZING"
+        | "READY"
+        | "FAILED";
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "organic" | "injected";
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Updated At
+       * Format: date-time
+       */
+      updated_at: string;
+      /** Failure Reason */
+      failure_reason:
+        | (
+            | "GENERATION_FAILED"
+            | "SCRIBE_FAILED"
+            | "NORMALIZATION_FAILED"
+            | "WORKFLOW_FAILED"
+            | "WORKFLOW_EXPIRED"
+          )
+        | null;
+      /** Usage */
+      usage: {
+        [key: string]: unknown;
+      };
+    };
+    /** Turn */
+    Turn: {
+      /** Source Id */
+      source_id: string;
+      /**
+       * Speaker Role
+       * @enum {string}
+       */
+      speaker_role: "CLINICIAN" | "PATIENT" | "OTHER" | "UNKNOWN";
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Text */
+      text: string;
+    };
     /** ValidationError */
     ValidationError: {
       /** Location */
@@ -144,6 +333,68 @@ export interface components {
       input?: unknown;
       /** Context */
       ctx?: Record<string, never>;
+    };
+    /** Word */
+    Word: {
+      /** Source Turn Id */
+      source_turn_id: string | null;
+      /** Start Ms */
+      start_ms: number;
+      /** End Ms */
+      end_ms: number;
+      /** Text */
+      text: string;
+      /** Confidence */
+      confidence: number | null;
+      /** Alternatives */
+      alternatives: components["schemas"]["Alternative"][];
+    };
+    /** WorkspaceModel */
+    WorkspaceModel: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Patient Token */
+      patient_token: string;
+      /** Status */
+      status: string;
+      /**
+       * Started At
+       * Format: date-time
+       */
+      started_at: string;
+      /** Scribe Adapter */
+      scribe_adapter: string;
+      /** Note Text */
+      note_text: string;
+      /** Note Sha256 */
+      note_sha256: string;
+      /**
+       * Verification State
+       * @default NOT_AUDITED
+       * @constant
+       */
+      verification_state: "NOT_AUDITED";
+      /** Duration Ms */
+      duration_ms: number;
+      /** Sections */
+      sections: components["schemas"]["DraftSection"][];
+      /** Evidence */
+      evidence: components["schemas"]["DraftEvidence"][];
+      /** Turns */
+      turns: components["schemas"]["Turn"][];
+      /** Words */
+      words: components["schemas"]["Word"][];
+      /** Allergies */
+      allergies: {
+        [key: string]: string;
+      }[];
+      /** Usage */
+      usage: {
+        [key: string]: unknown;
+      };
     };
   };
   responses: never;
@@ -236,6 +487,151 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["PatientPage"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  generate_encounter_simulator_encounters_post: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description A fresh UUIDv4 per intended command. Retry with the same key and exact request bytes; never replace a key to bypass an uncertain outcome. */
+        "Idempotency-Key": string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["GenerateRequest"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["MutationReceipt"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  ingestion_status_ingestion__run_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunStatus"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  encounter_evidence_encounters__encounter_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        encounter_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["WorkspaceModel"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  encounter_audio_encounters__encounter_id__audio_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        encounter_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/wav": unknown;
+        };
+      };
+      /** @description Authenticated audio byte range */
+      206: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "audio/wav": unknown;
+        };
+      };
+      /** @description Invalid or unsupported byte range */
+      416: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

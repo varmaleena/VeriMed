@@ -24,6 +24,12 @@ class ScribeConfig(BaseModel):
     bucket: str = Field(
         min_length=3, max_length=63, pattern=r"^[a-z0-9][a-z0-9.-]*[a-z0-9]$"
     )
+    output_bucket: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=63,
+        pattern=r"^[a-z0-9][a-z0-9.-]*[a-z0-9]$",
+    )
     data_access_role_arn: str
     key_arn: str
 
@@ -153,13 +159,13 @@ class HealthScribeAdapter:
             state="COMPLETED",
             transcript_key=output_key(
                 output["TranscriptFileUri"],
-                bucket=self.config.bucket,
+                bucket=self.config.output_bucket or self.config.bucket,
                 region=self.config.region,
                 job_name=job_name,
             ),
             clinical_document_key=output_key(
                 output["ClinicalDocumentUri"],
-                bucket=self.config.bucket,
+                bucket=self.config.output_bucket or self.config.bucket,
                 region=self.config.region,
                 job_name=job_name,
             ),
@@ -175,7 +181,7 @@ class HealthScribeAdapter:
         request: dict[str, Any] = {
             "MedicalScribeJobName": job_name,
             "Media": {"MediaFileUri": uri},
-            "OutputBucketName": self.config.bucket,
+            "OutputBucketName": self.config.output_bucket or self.config.bucket,
             "DataAccessRoleArn": self.config.data_access_role_arn,
             "OutputEncryptionKMSKeyId": self.config.key_arn,
             "Settings": settings,

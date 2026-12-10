@@ -1,0 +1,29 @@
+{
+  "status": "LIVE_COMPONENT_PASS",
+  "started_at": "2026-12-10T16:08:44.604175+00:00",
+  "phase2_complete": false,
+  "actual_synthetic_fhir_context": true,
+  "live_model_plan_and_dialogue": true,
+  "real_polly_and_healthscribe": true,
+  "source_versions_pinned": true,
+  "encrypted_source_reads_verified": true,
+  "conditional_creation_negative_checks": true,
+  "turns": 23,
+  "words": 280,
+  "note_characters": 1532,
+  "evidence_links": 21,
+  "unresolved_links": 0,
+  "source_hashes": [
+    "b6f295766f8a7bb01c417e438f358faa948da089cf829489a925c7062fea1dd2",
+    "6610abf8ccd1f06e9b508eeec162bc10c4454fb57b13ee04916a3fe11299548e"
+  ],
+  "note_sha256": "ef350f14bc97ffc24fee61223216be943c5038380c3558a9b3d7a346ffa3dee2",
+  "duration_ms": 96497,
+  "model_input_tokens": 4420,
+  "model_output_tokens": 836,
+  "polly_estimated_usd": 0.025824,
+  "healthscribe_estimated_usd": 0.16086049900000002,
+  "model_guardrail_estimate_pending": true,
+  "billing_measured": false,
+  "app_database_records_created": false
+}

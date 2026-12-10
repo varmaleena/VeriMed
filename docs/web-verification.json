@@ -1,6 +1,6 @@
 {
   "status": "PASS",
-  "verified_at": "2026-12-09T18:03:44.560884+00:00",
+  "verified_at": "2026-12-10T16:03:43.587183+00:00",
   "web_trace_verified": true,
   "deployment_status": "UPDATE_COMPLETE",
   "url": "https://dgk7i2snnkp21.cloudfront.net",
@@ -21,7 +21,6 @@
     ],
     "clinical_page_content_recorded": false
   },
-  "browser_error_receipt_verified": true,
   "browser_csp_violation_count": 0,
   "sign_out_protects_clinical_routes": true,
   "managed_login_page_status": 200,
@@ -33,7 +32,7 @@
   "real_code_pkce_sign_in": true,
   "worklist_status": 200,
   "secure_http_only_session": true,
-  "trace_id": "8af26b6be7526d8927930bf1649a4974",
+  "trace_id": "dd2febd1a65c4a117675be981a803c11",
   "observed_span_names": [
     "api.encounters.list",
     "api.request",

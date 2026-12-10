@@ -19,6 +19,7 @@ import {
 import { Key } from "aws-cdk-lib/aws-kms";
 import {
   BlockPublicAccess,
+  CfnBucket,
   Bucket,
   BucketEncryption,
   ObjectOwnership,
@@ -114,8 +115,31 @@ export class CellIngestionAssets extends Stack {
       ],
     });
     this.evidenceBucket = bucket;
+    // HealthScribe validates writes using service-chosen keys. Isolate those
+    // writes in a dedicated tenant output bucket instead of widening access
+    // to the source bucket's input/generation namespaces.
+    const output = new Bucket(this, "ScribeOutputs", {
+      encryption: BucketEncryption.KMS,
+      encryptionKey: key,
+      bucketKeyEnabled: true,
+      versioned: true,
+      blockPublicAccess: BlockPublicAccess.BLOCK_ALL,
+      enforceSSL: true,
+      objectOwnership: ObjectOwnership.BUCKET_OWNER_ENFORCED,
+      removalPolicy: RemovalPolicy.RETAIN,
+      serverAccessLogsBucket: logs,
+      serverAccessLogsPrefix: "scribe-outputs/",
+      lifecycleRules: [
+        {
+          expiration: Duration.days(2557),
+          noncurrentVersionExpiration: Duration.days(2557),
+        },
+      ],
+    });
+    (output.node.defaultChild as CfnBucket).notificationConfiguration = {
+      eventBridgeConfiguration: { eventBridgeEnabled: true },
+    };
     const inputPrefix = `input/${props.tenantId}/*`;
-    const outputPrefix = `vm-${props.tenantId.replaceAll("-", "")}-*/*`;
     // Fail overwrite attempts at the storage boundary, including multipart completion.
     bucket.addToResourcePolicy(
       new PolicyStatement({
@@ -129,17 +153,16 @@ export class CellIngestionAssets extends Stack {
         },
       }),
     );
-    const jobArn = this.formatArn({
+    const serviceSourceArn = this.formatArn({
       service: "transcribe",
-      resource: "medical-scribe-job",
-      resourceName: `vm-${props.tenantId.replaceAll("-", "")}-*`,
-      arnFormat: ArnFormat.SLASH_RESOURCE_NAME,
+      resource: "*",
+      arnFormat: ArnFormat.NO_RESOURCE_NAME,
     });
     const role = new Role(this, "ScribeDataAccess", {
       assumedBy: new ServicePrincipal("transcribe.amazonaws.com", {
         conditions: {
           StringEquals: { "aws:SourceAccount": this.account },
-          ArnLike: { "aws:SourceArn": jobArn },
+          ArnLike: { "aws:SourceArn": serviceSourceArn },
         },
       }),
     });
@@ -147,16 +170,15 @@ export class CellIngestionAssets extends Stack {
     role.addToPolicy(
       new PolicyStatement({
         actions: ["s3:GetBucketLocation"],
-        resources: [bucket.bucketArn],
+        resources: [bucket.bucketArn, output.bucketArn],
       }),
     );
     role.addToPolicy(
       new PolicyStatement({
         actions: ["s3:ListBucket"],
-        resources: [bucket.bucketArn],
-        conditions: {
-          StringLike: { "s3:prefix": [inputPrefix, outputPrefix] },
-        },
+        resources: [bucket.bucketArn, output.bucketArn],
+        // HeadBucket requires ListBucket without a prefix. Object data access
+        // remains restricted to this tenant's input and job-output prefixes.
       }),
     );
     role.addToPolicy(
@@ -168,7 +190,7 @@ export class CellIngestionAssets extends Stack {
     role.addToPolicy(
       new PolicyStatement({
         actions: ["s3:PutObject"],
-        resources: [bucket.arnForObjects(outputPrefix)],
+        resources: [output.arnForObjects("*")],
       }),
     );
     role.addToPolicy(
@@ -177,19 +199,26 @@ export class CellIngestionAssets extends Stack {
           "kms:Decrypt",
           "kms:Encrypt",
           "kms:GenerateDataKey",
+          "kms:GenerateDataKeyWithoutPlaintext",
           "kms:DescribeKey",
         ],
         resources: [key.keyArn],
       }),
     );
     const bucketId = this.getLogicalId(bucket.node.defaultChild as CfnElement);
-    for (const prefix of [inputPrefix, outputPrefix])
+    for (const prefix of [inputPrefix])
       Validations.of(role).acknowledge({
         id: `AwsSolutions::AwsSolutions-IAM5[Resource::<${bucketId}.Arn>/${prefix}]`,
         reason:
-          "Encounter and content hashes require wildcard paths inside this one tenant's evidence bucket/prefix; service trust is account, region and tenant-job scoped.",
+          "Encounter and content hashes require wildcard paths inside this one tenant's evidence bucket/prefix; service trust is account and region scoped per HealthScribe documentation; object permissions remain tenant-prefix scoped.",
       });
+    Validations.of(role).acknowledge({
+      id: `AwsSolutions::AwsSolutions-IAM5[Resource::<${this.getLogicalId(output.node.defaultChild as CfnElement)}.Arn>/*]`,
+      reason:
+        "Service validation and job outputs use service-selected paths inside this one dedicated tenant output bucket; source evidence has no write grant.",
+    });
     new CfnOutput(this, "Bucket", { value: bucket.bucketName });
+    new CfnOutput(this, "OutputBucket", { value: output.bucketName });
     new CfnOutput(this, "KeyArn", { value: key.keyArn });
     new CfnOutput(this, "ScribeRoleArn", { value: role.roleArn });
     new CfnOutput(this, "TenantId", { value: props.tenantId });

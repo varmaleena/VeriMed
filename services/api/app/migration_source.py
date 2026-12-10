@@ -3,7 +3,13 @@
 import hashlib
 from pathlib import Path
 
-REVISIONS = ("001_worklist", "002_ledger", "003_platform", "004_idempotency")
+REVISIONS = (
+    "001_worklist",
+    "002_ledger",
+    "003_platform",
+    "004_idempotency",
+    "005_ingestion",
+)
 ROOT = Path(__file__).resolve().parents[1] / "migrations"
 METADATA = [
     "CREATE SCHEMA IF NOT EXISTS platform_meta",

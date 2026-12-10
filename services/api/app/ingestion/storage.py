@@ -61,9 +61,10 @@ def read_scribe_output(
     )
     if not key:
         raise ScribeUnavailable("SCRIBE_OUTPUT_NOT_READY")
+    output_bucket = config.output_bucket or config.bucket
     output_key(
-        "s3://" + config.bucket + "/" + key,
-        bucket=config.bucket,
+        "s3://" + output_bucket + "/" + key,
+        bucket=output_bucket,
         region=config.region,
         job_name=expected_job,
     )
@@ -75,7 +76,7 @@ def read_scribe_output(
         stream: Any = None
         try:
             metadata = client.head_object(
-                Bucket=config.bucket, Key=key, ExpectedBucketOwner=config.account_id
+                Bucket=output_bucket, Key=key, ExpectedBucketOwner=config.account_id
             )
             length, version = metadata.get("ContentLength"), metadata.get("VersionId")
             if (
@@ -89,7 +90,7 @@ def read_scribe_output(
             ):
                 raise ScribeUnavailable("INVALID_SCRIBE_OBJECT_METADATA")
             response = client.get_object(
-                Bucket=config.bucket,
+                Bucket=output_bucket,
                 Key=key,
                 VersionId=version,
                 ExpectedBucketOwner=config.account_id,

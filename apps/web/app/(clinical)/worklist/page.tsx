@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { requireSession } from "../../../lib/session";
 import { readWorklist } from "../../../lib/worklist";
 
 const statuses = [
@@ -17,6 +19,7 @@ export default async function Worklist({
 }: {
   searchParams: Promise<{ status?: string }>;
 }) {
+  const session = await requireSession();
   const query = await searchParams;
   const status = statuses.includes(query.status ?? "")
     ? query.status
@@ -46,20 +49,27 @@ export default async function Worklist({
           <h1>Worklist</h1>
           <p className="muted">Clinical notes awaiting review</p>
         </div>
-        <form>
-          <label htmlFor="status">Status</label>
-          <select id="status" name="status" defaultValue={status ?? ""}>
-            <option value="">All statuses</option>
-            {statuses.map((item) => (
-              <option value={item} key={item}>
-                {label(item)}
-              </option>
-            ))}
-          </select>
-          <button className="secondary" type="submit">
-            Apply
-          </button>
-        </form>
+        <div className="worklist-actions">
+          {session.user.roles.includes("TENANT_ADMIN") && (
+            <Link href="/admin/simulator" className="route-link">
+              Generate live encounter ↗
+            </Link>
+          )}
+          <form>
+            <label htmlFor="status">Status</label>
+            <select id="status" name="status" defaultValue={status ?? ""}>
+              <option value="">All statuses</option>
+              {statuses.map((item) => (
+                <option value={item} key={item}>
+                  {label(item)}
+                </option>
+              ))}
+            </select>
+            <button className="secondary" type="submit">
+              Apply
+            </button>
+          </form>
+        </div>
       </div>
       <section className="panel worklist-panel">
         {result.items.length === 0 ? (
@@ -87,9 +97,13 @@ export default async function Worklist({
               <tbody>
                 {result.items.map((item) => (
                   <tr key={item.id}>
-                    <td className="mono">{item.patient_token}</td>
+                    <td className="mono">
+                      <Link href={`/encounters/${item.id}`}>
+                        {item.patient_token}
+                      </Link>
+                    </td>
                     <td>
-                      {item.birth_year ?? "—"} / {item.sex ?? "—"}
+                      {item.birth_year ?? "â€”"} / {item.sex ?? "â€”"}
                     </td>
                     <td>
                       <time dateTime={item.started_at}>

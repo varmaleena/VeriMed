@@ -9,12 +9,27 @@ export interface Unavailable {
   unavailable: true;
   expired?: true;
 }
+export type CellResource =
+  | "encounters"
+  | "patients"
+  | "simulator/encounters"
+  | `encounters/${string}`
+  | `ingestion/${string}`;
 
-export async function readCell<T>(
-  resource: "encounters" | "patients",
-  params: URLSearchParams,
-): Promise<T | Unavailable> {
+export async function cellRequest(
+  resource: CellResource,
+  params = new URLSearchParams(),
+  init: RequestInit = {},
+): Promise<Response | null> {
   await requireSession();
+  const id = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
+  if (
+    !["encounters", "patients", "simulator/encounters"].includes(resource) &&
+    !new RegExp(`^(?:encounters/${id}(?:/audio)?|ingestion/${id})$`).test(
+      resource,
+    )
+  )
+    throw new Error("Invalid cell resource");
   const base = process.env.CELL_API_URL;
   if (!base) throw new Error("Encounter service is awaiting configuration.");
   const secureCookie =
@@ -35,12 +50,14 @@ export async function readCell<T>(
   url.search = params.toString();
   const requestHeaders = await headers();
   const operation = startCellRead(requestHeaders.get("traceparent"));
-  const traceHeaders: Record<string, string> = operation.traceparent
-    ? { traceparent: operation.traceparent }
-    : {};
+  const outgoing = new Headers(init.headers);
+  outgoing.set("Authorization", `Bearer ${token.accessToken}`);
+  if (operation.traceparent) outgoing.set("traceparent", operation.traceparent);
   const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${token.accessToken}`, ...traceHeaders },
+    ...init,
+    headers: outgoing,
     cache: "no-store",
+    redirect: "manual",
     signal: AbortSignal.timeout(28000),
   }).catch(() => null);
   if (response)
@@ -48,8 +65,16 @@ export async function readCell<T>(
   else operation.span.setStatus({ code: 2 });
   operation.span.end();
   await flushWebTracing();
+  if (response?.status === 401) redirect("/login");
+  return response;
+}
+
+export async function readCell<T>(
+  resource: CellResource,
+  params: URLSearchParams,
+): Promise<T | Unavailable> {
+  const response = await cellRequest(resource, params);
   if (!response) return { unavailable: true };
-  if (response.status === 401) redirect("/login");
   if (response.status === 403)
     throw new Error("Your account does not have access to this clinical data.");
   if (response.status === 410) return { unavailable: true, expired: true };
